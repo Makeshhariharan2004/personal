@@ -1,0 +1,52 @@
+
+{% extends "blog/base.html" %}
+{% block title %}Create Post{% endblock %}
+{% block content %}
+
+{% if plan %}
+    <p>Your plan: <strong>{{ plan.get_name_display }}</strong></p>
+    <p>
+        Images allowed per post:
+        <strong>
+            {% if plan.max_images_per_post == None %}
+                Unlimited
+            {% else %}
+                {{ plan.max_images_per_post }}
+            {% endif %}
+        </strong>
+    </p>
+{% endif %}
+
+<div class="card">
+    <h2>Create a blog post</h2>
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+
+        {% if plan and plan.max_images_per_post != 1 %}
+            <label for="extra_images">Additional images</label>
+            <input
+                type="file"
+                name="extra_images"
+                id="extra_images"
+                accept="image/*"
+                multiple
+            >
+
+            <small>
+                {% if plan.max_images_per_post == None %}
+                    You can select multiple images for your post.
+                {% else %}
+                    You can add up to
+                    {{ plan.max_images_per_post|add:"-1" }}
+                    additional images, including your cover image in the total limit.
+                {% endif %}
+            </small>
+        {% endif %}
+
+        <button type="submit">Publish Post</button>
+    </form>
+</div>
+
+{% endblock %}

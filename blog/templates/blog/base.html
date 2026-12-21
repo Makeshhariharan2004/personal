@@ -1,0 +1,983 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>{% block title %}Django Blog{% endblock %}</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #eef2ff, #fdf2f8);
+            color: #243047;
+        }
+
+        nav {
+            background: white;
+            padding: 16px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 12px #0000000c;
+        }
+
+        nav a {
+            color: #4f46e5;
+            text-decoration: none;
+            margin-left: 16px;
+            font-weight: bold;
+        }
+
+        main {
+            max-width: 900px;
+            margin: 35px auto;
+            padding: 0 18px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 22px #0000000c;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            padding: 11px;
+            margin: 7px 0 15px;
+            border: 1px solid #d6dbea;
+            border-radius: 7px;
+        }
+
+        button,
+        .button {
+            background: #4f46e5;
+            color: white;
+            border: 0;
+            padding: 11px 16px;
+            border-radius: 7px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        img.cover {
+            width: 100%;
+            max-height: 360px;
+            object-fit: cover;
+            border-radius: 10px;
+        }
+
+        .message {
+            background: #dcfce7;
+            padding: 12px;
+            border-radius: 7px;
+            margin-bottom: 15px;
+        }
+
+        .errorlist {
+            color: #b91c1c;
+        }
+
+        /* NAVBAR */
+
+        .navbar-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        /* NOTIFICATION CENTER */
+
+        .notification-wrapper {
+            position: relative;
+            display: inline-block;
+            margin-left: 15px;
+        }
+
+        .notification-bell {
+            cursor: pointer;
+            font-size: 24px;
+            position: relative;
+        }
+
+        .notification-count {
+            position: absolute;
+            top: -8px;
+            right: -10px;
+            background: red;
+            color: white;
+            min-width: 18px;
+            text-align: center;
+            border-radius: 50%;
+            font-size: 11px;
+            padding: 3px;
+        }
+
+        .notification-dropdown {
+            display: none;
+            position: absolute;
+            top: 35px;
+            right: 0;
+            width: 350px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+            max-height: 400px;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        .notification-item {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+        }
+
+        .notification-item.unread {
+            background: #eef2ff;
+            font-weight: bold;
+        }
+
+        .notification-item.read {
+            background: white;
+        }
+
+        .notification-time {
+            display: block;
+            margin-top: 5px;
+            color: gray;
+            font-size: 12px;
+        }
+
+        .mark-all-btn {
+            width: 100%;
+            border-radius: 0;
+        }
+
+        /* AI SUPPORT CHAT */
+
+        .chat-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: #4f46e5;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 28px;
+            cursor: pointer;
+            z-index: 2000;
+            box-shadow: 0 4px 12px #00000025;
+        }
+
+        .chat-widget {
+            position: fixed;
+            bottom: 90px;
+            right: 20px;
+            width: 350px;
+            height: 450px;
+            max-height: calc(100vh - 120px);
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+            display: none;
+            flex-direction: column;
+            z-index: 2000;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: #4f46e5;
+            color: white;
+            padding: 14px;
+            font-weight: bold;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            overflow-wrap: anywhere;
+        }
+
+        .chat-user {
+            margin-bottom: 12px;
+            color: #111827;
+            background: #eef2ff;
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .chat-ai {
+            margin-bottom: 12px;
+            color: #4f46e5;
+            background: #f5f3ff;
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .chat-footer {
+            display: flex;
+            gap: 8px;
+            padding: 10px;
+            border-top: 1px solid #ddd;
+        }
+
+        .chat-footer input {
+            flex: 1;
+            min-width: 0;
+            margin: 0;
+        }
+
+        .chat-footer button {
+            flex-shrink: 0;
+        }
+
+        /* MOBILE RESPONSIVENESS */
+
+        @media (max-width: 600px) {
+
+            nav {
+                padding: 14px;
+                align-items: flex-start;
+                gap: 12px;
+                flex-direction: column;
+            }
+
+            .navbar-right {
+                gap: 10px;
+            }
+
+            nav a {
+                margin-left: 0;
+            }
+
+            .notification-dropdown {
+                width: min(320px, calc(100vw - 30px));
+                right: -40px;
+            }
+
+            .chat-widget {
+                width: calc(100vw - 24px);
+                right: 12px;
+                bottom: 84px;
+                height: min(450px, calc(100vh - 110px));
+            }
+
+            .chat-toggle {
+                right: 16px;
+                bottom: 16px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+
+    <nav>
+
+        <strong>Django Blog</strong>
+
+        <div class="navbar-right">
+
+            <a href="{% url 'post_list' %}">
+                Home
+            </a>
+
+            {% if user.is_authenticated %}
+
+                <a href="{% url 'dashboard' %}">
+                    Dashboard
+                </a>
+
+                <a href="{% url 'post_create' %}">
+                    Create Post
+                </a>
+
+                <a href="{% url 'subscription_plans' %}">
+                    Plans
+                </a>
+
+                <a href="{% url 'billing_history' %}">
+                    Billing History
+                </a>
+
+                {% if current_subscription %}
+
+                    <span>
+                        Plan:
+                        {{ current_subscription.plan.get_name_display }}
+                    </span>
+
+                {% else %}
+
+                    <span>
+                        Plan: Basic
+                    </span>
+
+                {% endif %}
+
+                <!-- NOTIFICATION BELL -->
+
+                <div class="notification-wrapper">
+
+                    <span
+                        id="notification-bell"
+                        class="notification-bell"
+                    >
+
+                        🔔
+
+                        <span
+                            id="notification-count"
+                            class="notification-count"
+                        >
+                            0
+                        </span>
+
+                    </span>
+
+                    <div
+                        id="notification-dropdown"
+                        class="notification-dropdown"
+                    >
+
+                        <button
+                            id="mark-all-read"
+                            class="mark-all-btn"
+                        >
+                            Mark All Read
+                        </button>
+
+                        <div id="notification-list"></div>
+
+                    </div>
+
+                </div>
+
+                <!-- LOGOUT -->
+
+                <form
+                    action="{% url 'logout' %}"
+                    method="post"
+                    style="display:inline;"
+                >
+
+                    {% csrf_token %}
+
+                    <button type="submit">
+                        Logout
+                    </button>
+
+                </form>
+
+            {% else %}
+
+                <a href="{% url 'login' %}">
+                    Login
+                </a>
+
+                <a href="{% url 'register' %}">
+                    Register
+                </a>
+
+            {% endif %}
+
+        </div>
+
+    </nav>
+
+
+    <!-- PAGE CONTENT -->
+
+    <main>
+
+        {% for message in messages %}
+
+            <div class="message">
+                {{ message }}
+            </div>
+
+        {% endfor %}
+
+        {% block content %}
+        {% endblock %}
+
+    </main>
+
+
+    <!-- AI SUPPORT CHAT -->
+
+    {% if user.is_authenticated %}
+
+        <div
+            id="chat-toggle"
+            class="chat-toggle"
+            title="AI Support Assistant"
+        >
+            💬
+        </div>
+
+        <div
+            id="chat-widget"
+            class="chat-widget"
+        >
+
+            <div class="chat-header">
+                AI Support Assistant
+            </div>
+
+            <div
+                id="chat-messages"
+                class="chat-messages"
+            >
+
+                <div class="chat-ai">
+                    <strong>AI:</strong>
+                    Hi! How can I help you today?
+                </div>
+
+            </div>
+
+            <div class="chat-footer">
+
+                <input
+                    type="text"
+                    id="chat-input"
+                    placeholder="Ask a question..."
+                    maxlength="1000"
+                >
+
+                <button id="send-chat">
+                    Send
+                </button>
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+
+    <!-- JAVASCRIPT -->
+
+    {% if user.is_authenticated %}
+
+    <script>
+
+        // ==================================
+        // COMMON ELEMENTS AND CSRF
+        // ==================================
+
+        function getCookie(name) {
+
+            let cookieValue = null;
+
+            if (document.cookie && document.cookie !== "") {
+
+                const cookies = document.cookie.split(";");
+
+                for (let cookie of cookies) {
+
+                    cookie = cookie.trim();
+
+                    if (cookie.startsWith(name + "=")) {
+
+                        cookieValue = decodeURIComponent(
+                            cookie.substring(name.length + 1)
+                        );
+
+                        break;
+                    }
+                }
+            }
+
+            return cookieValue;
+        }
+
+
+        const csrftoken = getCookie("csrftoken");
+
+
+        // ==================================
+        // AI CHAT ELEMENTS
+        // ==================================
+
+        const chatToggle =
+            document.getElementById("chat-toggle");
+
+        const chatWidget =
+            document.getElementById("chat-widget");
+
+        const chatInput =
+            document.getElementById("chat-input");
+
+        const sendChat =
+            document.getElementById("send-chat");
+
+        const chatMessages =
+            document.getElementById("chat-messages");
+
+
+        // ==================================
+        // SAFE CHAT MESSAGE DISPLAY
+        // ==================================
+
+        function appendMessage(sender, message) {
+
+            const messageDiv =
+                document.createElement("div");
+
+            messageDiv.className =
+                sender === "You" ? "chat-user" : "chat-ai";
+
+            const strong =
+                document.createElement("strong");
+
+            strong.textContent = sender + ": ";
+
+            const messageText =
+                document.createElement("span");
+
+            messageText.textContent = message;
+
+            messageDiv.appendChild(strong);
+
+            messageDiv.appendChild(messageText);
+
+            chatMessages.appendChild(messageDiv);
+
+            chatMessages.scrollTop =
+                chatMessages.scrollHeight;
+        }
+
+
+        // ==================================
+        // LOAD PREVIOUS CHAT HISTORY
+        // ==================================
+
+        async function loadChatHistory() {
+
+            try {
+
+                const response = await fetch(
+                    "/api/ai-support/history/",
+                    {
+                        method: "GET",
+                        headers: {
+                            "X-Requested-With": "XMLHttpRequest"
+                        }
+                    }
+                );
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        "Unable to load chat history."
+                    );
+                }
+
+                const data = await response.json();
+
+                if (!Array.isArray(data.history)) {
+
+                    throw new Error(
+                        "Invalid chat history response."
+                    );
+                }
+
+                chatMessages.replaceChildren();
+
+                if (data.history.length === 0) {
+
+                    appendMessage(
+                        "AI",
+                        "Hi! How can I help you today?"
+                    );
+
+                } else {
+
+                    data.history.forEach(chat => {
+
+                        appendMessage(
+                            "You",
+                            chat.question
+                        );
+
+                        appendMessage(
+                            "AI",
+                            chat.response
+                        );
+
+                    });
+
+                }
+
+                chatMessages.scrollTop =
+                    chatMessages.scrollHeight;
+
+            } catch (error) {
+
+                console.error(
+                    "Chat history error:",
+                    error
+                );
+
+                chatMessages.replaceChildren();
+
+                appendMessage(
+                    "AI",
+                    "Unable to load previous conversations. Please try again."
+                );
+
+            }
+        }
+
+
+        // ==================================
+        // SEND CHAT MESSAGE
+        // ==================================
+
+        async function sendChatMessage() {
+
+            const message = chatInput.value.trim();
+
+            if (!message) {
+                return;
+            }
+
+            if (message.length > 1000) {
+                appendMessage(
+                    "AI",
+                    "Your message cannot exceed 1000 characters."
+                );
+                return;
+            }
+
+            appendMessage("You", message);
+
+            chatInput.value = "";
+
+            sendChat.disabled = true;
+
+            try {
+
+                const response = await fetch(
+                    "/api/ai-support/",
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-CSRFToken": csrftoken
+                        },
+
+                        body: JSON.stringify({
+                            message: message
+                        })
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        data.error ||
+                        "Unable to process your request."
+                    );
+                }
+
+                appendMessage(
+                    "AI",
+                    data.response
+                );
+
+            } catch (error) {
+
+                appendMessage(
+                    "AI",
+                    error.message ||
+                    "Something went wrong. Please try again."
+                );
+
+            } finally {
+
+                sendChat.disabled = false;
+
+                chatInput.focus();
+            }
+        }
+
+
+        // ==================================
+        // CHAT EVENT LISTENERS
+        // ==================================
+
+        chatToggle.addEventListener(
+            "click",
+            function () {
+
+                chatWidget.style.display =
+                    chatWidget.style.display === "flex"
+                    ? "none"
+                    : "flex";
+
+                if (chatWidget.style.display === "flex") {
+                    chatInput.focus();
+                }
+
+            }
+        );
+
+
+        sendChat.addEventListener(
+            "click",
+            sendChatMessage
+        );
+
+
+        chatInput.addEventListener(
+            "keydown",
+            function(event) {
+
+                if (event.key === "Enter") {
+
+                    event.preventDefault();
+
+                    sendChatMessage();
+                }
+
+            }
+        );
+
+
+        // Load history once when the page loads.
+        loadChatHistory();
+
+
+        // ==================================
+        // NOTIFICATION ELEMENTS
+        // ==================================
+
+        const bell =
+            document.getElementById("notification-bell");
+
+        const dropdown =
+            document.getElementById("notification-dropdown");
+
+        const countBadge =
+            document.getElementById("notification-count");
+
+        const notificationList =
+            document.getElementById("notification-list");
+
+        const markAllButton =
+            document.getElementById("mark-all-read");
+
+
+        // ==================================
+        // LOAD NOTIFICATIONS
+        // ==================================
+
+        async function loadNotifications() {
+
+            try {
+
+                const response = await fetch(
+                    "/notifications/"
+                );
+
+                if (!response.ok) {
+                    throw new Error("Unable to load notifications.");
+                }
+
+                const data = await response.json();
+
+                countBadge.textContent =
+                    data.unread_count;
+
+                notificationList.replaceChildren();
+
+                data.notifications.forEach(
+                    notification => {
+
+                        const item =
+                            document.createElement("div");
+
+                        item.className =
+                            notification.is_read
+                            ? "notification-item read"
+                            : "notification-item unread";
+
+                        const message =
+                            document.createElement("div");
+
+                        message.textContent =
+                            notification.message;
+
+                        const time =
+                            document.createElement("span");
+
+                        time.className = "notification-time";
+
+                        time.textContent =
+                            notification.created_at;
+
+                        item.appendChild(message);
+
+                        item.appendChild(time);
+
+                        item.addEventListener(
+                            "click",
+                            async function() {
+
+                                if (!notification.is_read) {
+
+                                    try {
+
+                                        const result = await fetch(
+                                            `/notifications/read/${notification.id}/`,
+                                            {
+                                                method: "POST",
+                                                headers: {
+                                                    "X-CSRFToken": csrftoken
+                                                }
+                                            }
+                                        );
+
+                                        if (!result.ok) {
+                                            throw new Error(
+                                                "Unable to mark notification as read."
+                                            );
+                                        }
+
+                                        loadNotifications();
+
+                                    } catch (error) {
+
+                                        console.error(error);
+
+                                    }
+                                }
+
+                            }
+                        );
+
+                        notificationList.appendChild(item);
+
+                    }
+                );
+
+            } catch (error) {
+
+                console.error(
+                    "Notification error:",
+                    error
+                );
+
+            }
+        }
+
+
+        // ==================================
+        // NOTIFICATION DROPDOWN
+        // ==================================
+
+        bell.addEventListener(
+            "click",
+            function() {
+
+                dropdown.style.display =
+                    dropdown.style.display === "block"
+                    ? "none"
+                    : "block";
+
+            }
+        );
+
+
+        // ==================================
+        // MARK ALL NOTIFICATIONS AS READ
+        // ==================================
+
+        markAllButton.addEventListener(
+            "click",
+            async function() {
+
+                try {
+
+                    const response = await fetch(
+                        "/notifications/read-all/",
+                        {
+                            method: "POST",
+                            headers: {
+                                "X-CSRFToken": csrftoken
+                            }
+                        }
+                    );
+
+                    if (!response.ok) {
+                        throw new Error(
+                            "Unable to mark notifications as read."
+                        );
+                    }
+
+                    loadNotifications();
+
+                } catch (error) {
+
+                    console.error(error);
+
+                }
+
+            }
+        );
+
+
+        // Initial notification load
+
+        loadNotifications();
+
+
+        // Refresh notification count every 10 seconds
+
+        setInterval(
+            loadNotifications,
+            10000
+        );
+
+    </script>
+
+    {% endif %}
+
+</body>
+
+</html>

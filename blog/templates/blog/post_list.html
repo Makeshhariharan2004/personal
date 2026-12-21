@@ -1,0 +1,21 @@
+{% extends "blog/base.html" %}
+{% block title %}Blog Posts{% endblock %}
+{% block content %}
+<h1>Latest blog posts</h1>
+
+{% for post in posts %}
+    <article class="card">
+        {% if post.image %}
+            <img class="cover" src="{{ post.image.url }}" alt="{{ post.title }}">
+        {% endif %}
+        <h2><a href="{% url 'post_detail' post.id %}">{{ post.title }}</a></h2>
+        <p>By {{ post.author.username }} · {{ post.created_at|date:"M d, Y" }}</p>
+        <p>{{ post.content|truncatewords:35 }}</p>
+        <a class="button" href="{% url 'post_detail' post.id %}">Read more</a>
+    </article>
+{% empty %}
+    <div class="card">
+        <p>No blog posts yet. Be the first to publish one!</p>
+    </div>
+{% endfor %}
+{% endblock %}

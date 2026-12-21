@@ -1,0 +1,301 @@
+```html
+{% extends "blog/base.html" %}
+
+{% block title %}My Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- Load Chart.js before creating charts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- LIVE CLOCK -->
+<div class="clock-card">
+    <p>YOUR DASHBOARD · INDIA STANDARD TIME</p>
+    <h2 id="live-clock">Loading...</h2>
+    <p id="live-date"></p>
+</div>
+
+<style>
+    .clock-card {
+        background: linear-gradient(135deg, #e0e7ff, #fce7f3);
+        padding: 20px 25px;
+        border-radius: 16px;
+        margin-bottom: 25px;
+        text-align: center;
+    }
+
+    .clock-card p {
+        margin: 5px 0;
+        color: #555;
+    }
+
+    #live-clock {
+        font-size: 32px;
+        font-weight: bold;
+        color: #3730a3;
+        margin: 10px 0;
+    }
+
+    .dashboard-header {
+        margin-bottom: 25px;
+    }
+
+    .dashboard-header p {
+        color: #64748b;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 18px;
+        margin-bottom: 25px;
+    }
+
+    .stat-card {
+        background: white;
+        padding: 22px;
+        border-radius: 14px;
+        box-shadow: 0 5px 22px #0000000c;
+    }
+
+    .stat-card h3 {
+        color: #64748b;
+        font-size: 14px;
+        margin-top: 0;
+    }
+
+    .stat-card .number {
+        font-size: 30px;
+        font-weight: bold;
+        color: #4f46e5;
+        margin: 8px 0 0;
+    }
+
+    .chart-card {
+        background: white;
+        padding: 25px;
+        border-radius: 14px;
+        margin-bottom: 22px;
+        box-shadow: 0 5px 22px #0000000c;
+    }
+
+    .chart-card p {
+        color: #64748b;
+    }
+
+    .chart-container {
+        position: relative;
+        height: 320px;
+    }
+
+    @media(max-width: 600px) {
+        .stats-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .chart-card {
+            padding: 15px;
+        }
+    }
+</style>
+
+
+<!-- DASHBOARD HEADER -->
+<div class="dashboard-header">
+    <h1>Welcome, {{ request.user.username }}!</h1>
+    <p>Here's an overview of your blogging activity.</p>
+</div>
+
+
+<!-- STATISTICS CARDS -->
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <h3>Total Posts</h3>
+        <p class="number">{{ total_posts }}</p>
+    </div>
+
+    <div class="stat-card">
+        <h3>Comments Made</h3>
+        <p class="number">{{ comments_made }}</p>
+    </div>
+
+    <div class="stat-card">
+        <h3>Likes Received</h3>
+        <p class="number">{{ total_likes_received }}</p>
+    </div>
+
+    <div class="stat-card">
+        <h3>Comments Received</h3>
+        <p class="number">{{ total_comments_received }}</p>
+    </div>
+
+</div>
+
+
+<!-- BAR CHART -->
+<div class="chart-card">
+    <h2>Engagement by Post</h2>
+    <p>Compare likes and comments received on your posts.</p>
+
+    <div class="chart-container">
+        <canvas id="engagementChart"></canvas>
+    </div>
+</div>
+
+
+<!-- LINE CHART -->
+<div class="chart-card">
+    <h2>Post Activity Over Time</h2>
+    <p>Track how frequently you publish blog posts over the last 30 days.</p>
+
+    <div class="chart-container">
+        <canvas id="activityChart"></canvas>
+    </div>
+</div>
+
+
+<!-- PASS DJANGO DATA TO JAVASCRIPT -->
+{{ post_activity|json_script:"post-activity-data" }}
+{{ post_stats|json_script:"post-stats-data" }}
+
+
+<!-- JAVASCRIPT -->
+<script>
+
+    // =====================================
+    // 1. LIVE DATE AND TIME (IST)
+    // =====================================
+
+    function updateClock() {
+
+        const now = new Date();
+
+        const time = now.toLocaleTimeString("en-IN", {
+            timeZone: "Asia/Kolkata",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: true
+        });
+
+        const date = now.toLocaleDateString("en-IN", {
+            timeZone: "Asia/Kolkata",
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+        });
+
+        document.getElementById("live-clock").textContent = time;
+        document.getElementById("live-date").textContent = date;
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+
+
+    // =====================================
+    // 2. POST ACTIVITY LINE CHART
+    // =====================================
+
+    const activityData = JSON.parse(
+        document.getElementById("post-activity-data").textContent
+    );
+
+    const activityLabels = activityData.map(item => item.date);
+    const activityCounts = activityData.map(item => item.count);
+
+    const activityElement = document.getElementById("activityChart");
+
+    new Chart(activityElement, {
+
+        type: "line",
+
+        data: {
+            labels: activityLabels,
+
+            datasets: [{
+                label: "Posts Created",
+                data: activityCounts,
+                borderColor: "#4f46e5",
+                backgroundColor: "rgba(79, 70, 229, 0.15)",
+                fill: true,
+                tension: 0.3,
+                pointRadius: 4,
+                pointBackgroundColor: "#4f46e5"
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            }
+        }
+
+    });
+
+
+    // =====================================
+    // 3. ENGAGEMENT BAR CHART
+    // =====================================
+
+    const postStats = JSON.parse(
+        document.getElementById("post-stats-data").textContent
+    );
+
+    const postLabels = postStats.map(post => post.title);
+    const likesData = postStats.map(post => post.likes_count);
+    const commentsData = postStats.map(post => post.comments_count);
+
+    const chartElement = document.getElementById("engagementChart");
+
+    new Chart(chartElement, {
+
+        type: "bar",
+
+        data: {
+            labels: postLabels,
+
+            datasets: [
+                {
+                    label: "Likes",
+                    data: likesData,
+                    backgroundColor: "#818cf8"
+                },
+                {
+                    label: "Comments",
+                    data: commentsData,
+                    backgroundColor: "#34d399"
+                }
+            ]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            }
+        }
+
+    });
+
+</script>
+
+{% endblock %}
+```

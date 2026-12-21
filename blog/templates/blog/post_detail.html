@@ -1,0 +1,85 @@
+{% extends "blog/base.html" %}
+
+{% block title %}{{ post.title }}{% endblock %}
+
+{% block content %}
+<article class="card">
+   
+{% if post.image %}
+    <img
+        src="{{ post.image.url }}"
+        alt="{{ post.title }}"
+        style="max-width: 100%; height: auto; border-radius: 10px;"
+    >
+{% endif %}
+
+{% for extra in post.extra_images.all %}
+    <img
+        src="{{ extra.image.url }}"
+        alt="Additional image for {{ post.title }}"
+        style="max-width: 100%; height: auto; border-radius: 10px; margin-top: 12px;"
+    >
+{% endfor %}
+
+
+    <h1>{{ post.title }}</h1>
+    <p>By {{ post.author.username }} · {{ post.created_at|date:"M d, Y" }}</p>
+    <p>{{ post.content|linebreaks }}</p>
+
+    {% if user.is_authenticated and user == post.author %}
+        <a class="button" href="{% url 'post_edit' post.id %}">Edit Post</a>
+        <a class="button" href="{% url 'post_delete' post.id %}">Delete Post</a>
+    {% endif %}
+
+    <hr>
+
+    <h3>{{ post.likes.count }} Likes</h3>
+
+    {% if user.is_authenticated %}
+        <form method="post" action="{% url 'toggle_like' post.id %}">
+            {% csrf_token %}
+            <button type="submit">
+                {% if post.likes.filter %}
+                    Like / Unlike
+                {% else %}
+                    Like / Unlike
+                {% endif %}
+            </button>
+        </form>
+    {% else %}
+        <p><a href="{% url 'login' %}">Log in</a> to like this post.</p>
+    {% endif %}
+
+    <hr>
+
+    <h3>Comments ({{ post.comments.count }})</h3>
+
+    {% for comment in post.comments.all %}
+        <div class="card">
+            <strong>{{ comment.author.username }}</strong>
+            <small>{{ comment.created_at|date:"M d, Y H:i" }}</small>
+            <p>{{ comment.text|linebreaks }}</p>
+        </div>
+    {% empty %}
+        <p>No comments yet.</p>
+    {% endfor %}
+
+    {% if user.is_authenticated %}
+        <h3>Add a comment</h3>
+        <form method="post" action="{% url 'add_comment' post.id %}">
+            {% csrf_token %}
+            <textarea
+                name="text"
+                rows="3"
+                required
+                placeholder="Write your comment..."
+            ></textarea>
+            <button type="submit">Submit Comment</button>
+        </form>
+    {% else %}
+        <p><a href="{% url 'login' %}">Log in</a> to comment.</p>
+    {% endif %}
+
+    <p><a href="{% url 'post_list' %}">Back to all posts</a></p>
+</article>
+{% endblock %}

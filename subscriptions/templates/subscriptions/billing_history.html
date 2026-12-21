@@ -1,0 +1,38 @@
+
+{% extends "blog/base.html" %}
+
+{% block content %}
+<div class="container">
+    <h1>Billing History</h1>
+
+    {% for record in records %}
+        <div class="billing-card">
+            <h3>{{ record.plan.get_name_display }} Plan</h3>
+
+            <p>Amount: ₹{{ record.plan.price }}</p>
+            <p>Transaction reference: {{ record.transaction_id }}</p>
+            <p>Started: {{ record.start_date|date:"d M Y, H:i" }}</p>
+            <p>Expires: {{ record.end_date|date:"d M Y, H:i" }}</p>
+            <p>Status: {{ record.status|title }}</p>
+
+            {% if record.invoice_pdf %}
+                <a href="{% url 'download_invoice' record.id %}">
+                    Download PDF invoice
+                </a>
+            {% else %}
+                <p>Invoice not available.</p>
+            {% endif %}
+        </div>
+    {% empty %}
+        <p>You don't have any billing records yet.</p>
+    {% endfor %}
+
+    <p><a href="{% url 'subscription_plans' %}">Back to plans</a></p>
+</div>
+
+<style>
+.container { max-width: 850px; margin: 30px auto; padding: 20px; }
+.billing-card { border: 1px solid #ddd; border-radius: 10px;
+                padding: 18px; margin: 15px 0; }
+</style>
+{% endblock %}

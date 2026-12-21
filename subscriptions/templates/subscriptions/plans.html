@@ -1,0 +1,57 @@
+
+{% extends "blog/base.html" %}
+
+{% block content %}
+<div class="container">
+    <h1>Choose Your Subscription</h1>
+    <p>Choose a plan that fits your blogging needs.</p>
+
+    {% if current_subscription %}
+        <p>
+            Current plan:
+            <strong>{{ current_subscription.plan.get_name_display }}</strong>
+        </p>
+    {% endif %}
+
+    <div class="plans">
+        {% for plan in plans %}
+            <div class="plan-card">
+                <h2>{{ plan.get_name_display }}</h2>
+                <h3>₹{{ plan.price }} / {{ plan.duration_days }} days</h3>
+
+                <p>Posts: {{ plan.max_posts|default:"Unlimited" }}</p>
+                <p>Images per post: {{ plan.max_images_per_post|default:"Unlimited" }}</p>
+                <p>Likes: {{ plan.max_likes|default:"Unlimited" }}</p>
+                <p>Comments: {{ plan.max_comments|default:"Unlimited" }}</p>
+
+                <form method="post" action="{% url 'upgrade_plan' plan.id %}">
+                    {% csrf_token %}
+                    <button type="submit">
+                        {% if current_subscription and current_subscription.plan_id == plan.id %}
+                            Activate Again
+                        {% else %}
+                            Choose {{ plan.get_name_display }}
+                        {% endif %}
+                    </button>
+                </form>
+            </div>
+        {% empty %}
+            <p>No subscription plans are configured yet.</p>
+        {% endfor %}
+    </div>
+
+    <p>
+        <a href="{% url 'billing_history' %}">View billing history and invoices</a>
+    </p>
+
+    <p><small>Demo only: plan activation does not process real payments.</small></p>
+</div>
+
+<style>
+.container { max-width: 1000px; margin: 30px auto; padding: 20px; }
+.plans { display: flex; flex-wrap: wrap; gap: 20px; }
+.plan-card { flex: 1 1 220px; padding: 22px; border: 1px solid #ddd;
+             border-radius: 12px; background: white; }
+.plan-card button { padding: 10px 16px; cursor: pointer; }
+</style>
+{% endblock %}

@@ -1,0 +1,38 @@
+    {% extends "blog/base.html" %}
+{% block title %}Login{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>Welcome back</h2>
+
+    <!-- Normal Django Login -->
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Login</button>
+    </form>
+
+    <div style="text-align: center; margin: 20px 0;">
+        <p>OR</p>
+    </div>
+
+    <!-- Google Login -->
+    <a href="{% url 'social_login' 'google' %}">
+        <button type="button" style="width: 100%; margin-bottom: 10px;">
+            Continue with Google
+        </button>
+    </a>
+
+    <!-- Facebook Login -->
+    <a href="{% url 'social_login' 'facebook' %}">
+        <button type="button" style="width: 100%; margin-bottom: 10px;">
+            Continue with Facebook
+        </button>
+    </a>
+
+    <p>
+        New here?
+        <a href="{% url 'register' %}">Create an account</a>
+    </p>
+</div>
+{% endblock %}
