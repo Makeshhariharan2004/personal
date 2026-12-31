@@ -1,85 +1,126 @@
 {% extends "blog/base.html" %}
-
-{% block title %}{{ post.title }}{% endblock %}
+{% block title %}{{ post.title }} · BlogStudio{% endblock %}
 
 {% block content %}
-<article class="card">
-   
-{% if post.image %}
-    <img
-        src="{{ post.image.url }}"
-        alt="{{ post.title }}"
-        style="max-width: 100%; height: auto; border-radius: 10px;"
-    >
-{% endif %}
+<div class="container-narrow">
+    <a class="breadcrumb" href="{% url 'post_list' %}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>Back to all posts</span>
+    </a>
 
-{% for extra in post.extra_images.all %}
-    <img
-        src="{{ extra.image.url }}"
-        alt="Additional image for {{ post.title }}"
-        style="max-width: 100%; height: auto; border-radius: 10px; margin-top: 12px;"
-    >
-{% endfor %}
+    <article class="article-card">
+        {% if post.image %}
+            <img class="article-cover" src="{{ post.image.url }}" alt="{{ post.title }}">
+        {% endif %}
 
+        <div class="article-body-wrap">
+            <h1 class="article-title">{{ post.title }}</h1>
 
-    <h1>{{ post.title }}</h1>
-    <p>By {{ post.author.username }} · {{ post.created_at|date:"M d, Y" }}</p>
-    <p>{{ post.content|linebreaks }}</p>
+            <div class="article-meta-bar">
+                <div class="author-chip">
+                    <span class="avatar avatar-lg" aria-hidden="true">{{ post.author.username|slice:":1" }}</span>
+                    <div class="author-meta">
+                        <span class="author-name">{{ post.author.username }}</span>
+                        <span class="author-date">Published {{ post.created_at|date:"M d, Y" }}</span>
+                    </div>
+                </div>
 
-    {% if user.is_authenticated and user == post.author %}
-        <a class="button" href="{% url 'post_edit' post.id %}">Edit Post</a>
-        <a class="button" href="{% url 'post_delete' post.id %}">Delete Post</a>
-    {% endif %}
-
-    <hr>
-
-    <h3>{{ post.likes.count }} Likes</h3>
-
-    {% if user.is_authenticated %}
-        <form method="post" action="{% url 'toggle_like' post.id %}">
-            {% csrf_token %}
-            <button type="submit">
-                {% if post.likes.filter %}
-                    Like / Unlike
-                {% else %}
-                    Like / Unlike
+                {% if user.is_authenticated and user == post.author %}
+                    <div class="article-actions">
+                        <a class="btn btn-secondary btn-sm" href="{% url 'post_edit' post.id %}">Edit</a>
+                        <a class="btn btn-danger-outline btn-sm" href="{% url 'post_delete' post.id %}">Delete</a>
+                    </div>
                 {% endif %}
-            </button>
-        </form>
-    {% else %}
-        <p><a href="{% url 'login' %}">Log in</a> to like this post.</p>
-    {% endif %}
+            </div>
 
-    <hr>
+            <div class="article-content">
+                {{ post.content|linebreaks }}
+            </div>
 
-    <h3>Comments ({{ post.comments.count }})</h3>
+            {% if post.extra_images.all %}
+                <div class="article-gallery">
+                    {% for extra in post.extra_images.all %}
+                        {% if extra.image %}
+                            <img src="{{ extra.image.url }}" alt="Additional image for {{ post.title }}" loading="lazy">
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            {% endif %}
 
-    {% for comment in post.comments.all %}
-        <div class="card">
-            <strong>{{ comment.author.username }}</strong>
-            <small>{{ comment.created_at|date:"M d, Y H:i" }}</small>
-            <p>{{ comment.text|linebreaks }}</p>
+            <div class="engagement-bar">
+                {% if user.is_authenticated %}
+                    <form method="post" action="{% url 'toggle_like' post.id %}" style="margin:0;">
+                        {% csrf_token %}
+                        <button type="submit" class="like-btn {% if user_has_liked %}liked{% endif %}">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="{% if user_has_liked %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                            </svg>
+                            <span>{% if user_has_liked %}Liked{% else %}Like{% endif %} · {{ post.likes_count }}</span>
+                        </button>
+                    </form>
+                {% else %}
+                    <span class="stat-pill">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                        </svg>
+                        {{ post.likes_count }} likes · <a href="{% url 'login' %}">Log in</a> to like
+                    </span>
+                {% endif %}
+
+                <span class="stat-pill">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    {{ post.comments_count }} comment{{ post.comments_count|pluralize }}
+                </span>
+            </div>
         </div>
-    {% empty %}
-        <p>No comments yet.</p>
-    {% endfor %}
+    </article>
 
-    {% if user.is_authenticated %}
-        <h3>Add a comment</h3>
-        <form method="post" action="{% url 'add_comment' post.id %}">
-            {% csrf_token %}
-            <textarea
-                name="text"
-                rows="3"
-                required
-                placeholder="Write your comment..."
-            ></textarea>
-            <button type="submit">Submit Comment</button>
-        </form>
-    {% else %}
-        <p><a href="{% url 'login' %}">Log in</a> to comment.</p>
-    {% endif %}
+    <section class="card comments-section">
+        <h2>Comments ({{ post.comments_count }})</h2>
 
-    <p><a href="{% url 'post_list' %}">Back to all posts</a></p>
-</article>
+        {% for comment in post.comments.all %}
+            <div class="comment-item">
+                <span class="avatar" aria-hidden="true">{{ comment.author.username|slice:":1" }}</span>
+                <div class="comment-content">
+                    <div class="comment-header">
+                        <strong>{{ comment.author.username }}</strong>
+                        <small>{{ comment.created_at|date:"M d, Y · H:i" }}</small>
+                    </div>
+                    <div class="comment-text">{{ comment.text|linebreaks }}</div>
+                </div>
+            </div>
+        {% empty %}
+            <p class="page-subtitle" style="margin-bottom: 12px;">No comments yet. Start the conversation below.</p>
+        {% endfor %}
+
+        {% if user.is_authenticated %}
+            <div class="comment-form-card">
+                <h3 style="font-size:15px; margin-bottom:10px;">Add a comment</h3>
+                <form method="post" action="{% url 'add_comment' post.id %}">
+                    {% csrf_token %}
+                    <label class="sr-only" for="comment-text">Your comment</label>
+                    <textarea
+                        id="comment-text"
+                        name="text"
+                        rows="3"
+                        required
+                        placeholder="Share your thoughts..."
+                    ></textarea>
+                    <div class="form-actions" style="margin-top:12px;">
+                        <button type="submit" class="btn btn-primary">Post comment</button>
+                    </div>
+                </form>
+            </div>
+        {% else %}
+            <p class="page-subtitle" style="margin-top:16px;">
+                <a href="{% url 'login' %}">Log in</a> to join the discussion.
+            </p>
+        {% endif %}
+    </section>
+</div>
 {% endblock %}

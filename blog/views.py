@@ -1,46 +1,53 @@
+from datetime import timedelta
+import hashlib
+import json
+import logging
+import uuid
+
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.forms import AuthenticationForm
-from .models import (
-    Post,
-    Comment,
-    Like,
-    PostImage,
-    Notification,
-)
-from django.views.decorators.http import require_GET
-from .forms import RegisterForm, PostForm, CommentForm
-from .forms import RegisterForm, PostForm
-from .models import Post
-from datetime import timedelta
-import uuid
-from django.db import transaction
-from django.utils import timezone
-from .tasks import send_comment_notification, send_like_notification
-from django.utils import timezone
-from subscriptions.models import SubscriptionPlan, BillingHistory
-from .models import Post, Comment, Like, PostImage
-from django.db.models import Count
+from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
+from django.db.models import Count, Prefetch
 from django.db.models.functions import TruncDate
 from django.http import JsonResponse
-from django.views.decorators.http import require_POST
-import json
-from .models import ChatLog
-from .utils import get_ai_response
-from subscriptions.utils import get_user_plan, limit_reached, LIMIT_MESSAGE
-import hashlib
-import logging
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_GET, require_POST
+from django_ratelimit.decorators import ratelimit
 
-from django.contrib.auth.models import User
-from django.db import IntegrityError
-from django.conf import settings
-from .models import SocialAccount
+from subscriptions.models import BillingHistory, SubscriptionPlan
+from subscriptions.utils import LIMIT_MESSAGE, get_user_plan, limit_reached
+
+from .forms import CommentForm, PostForm, RegisterForm, validate_uploaded_image
+from .models import (
+    ChatLog,
+    Comment,
+    Like,
+    Notification,
+    Post,
+    PostImage,
+    SocialAccount,
+)
 from .oauth import oauth
+from .tasks import send_comment_notification, send_like_notification
+from .utils import get_ai_response
 
+security_logger = logging.getLogger("security")
+
+@ratelimit(key="ip", rate="5/m", method="POST", block=False)
 def register_view(request):
     if request.method == "POST":
+        if getattr(request, "limited", False):
+            security_logger.warning("register_rate_limited ip=%s", request.META.get("REMOTE_ADDR"))
+            messages.error(request, "Too many registration attempts. Please try again later.")
+            form = RegisterForm()
+            return render(request, "blog/register.html", {"form": form}, status=429)
+
         form = RegisterForm(request.POST)
 
         if form.is_valid():
@@ -65,24 +72,36 @@ def register_view(request):
                 )
 
             login(request, user)
+            security_logger.info("user_registered user_id=%s", user.id)
             messages.success(
                 request,
                 "Account created successfully. Your Basic plan is active."
             )
             return redirect("post_list")
+        security_logger.info("register_failed ip=%s", request.META.get("REMOTE_ADDR"))
     else:
         form = RegisterForm()
 
     return render(request, "blog/register.html", {"form": form})
 
 
+@ratelimit(key="ip", rate="10/m", method="POST", block=False)
 def login_view(request):
     if request.method == "POST":
+        if getattr(request, "limited", False):
+            security_logger.warning("login_rate_limited ip=%s", request.META.get("REMOTE_ADDR"))
+            messages.error(request, "Too many login attempts. Please try again later.")
+            form = AuthenticationForm(request)
+            return render(request, "blog/login.html", {"form": form}, status=429)
+
         form = AuthenticationForm(request, data=request.POST)
 
         if form.is_valid():
-            login(request, form.get_user())
+            user = form.get_user()
+            login(request, user)
+            security_logger.info("login_success user_id=%s", user.id)
             return redirect("post_list")
+        security_logger.warning("login_failed ip=%s", request.META.get("REMOTE_ADDR"))
     else:
         form = AuthenticationForm(request)
 
@@ -92,7 +111,9 @@ def login_view(request):
 @login_required
 def logout_view(request):
     if request.method == "POST":
+        user_id = request.user.id
         logout(request)
+        security_logger.info("logout user_id=%s", user_id)
         messages.success(request, "You have logged out.")
         return redirect("login")
 
@@ -100,16 +121,28 @@ def logout_view(request):
 
 
 def post_list(request):
-    posts = Post.objects.select_related("author").all()
+    posts = (
+        Post.objects.select_related("author")
+        .annotate(
+            likes_count=Count("likes", distinct=True),
+            comments_count=Count("comments", distinct=True),
+        )
+    )
     return render(request, "blog/post_list.html", {"posts": posts})
 
 
 
 @login_required
+@ratelimit(key="user", rate="20/h", method="POST", block=False)
 def post_create(request):
     plan = get_user_plan(request.user)
 
     if request.method == "POST":
+        if getattr(request, "limited", False):
+            security_logger.warning("post_create_rate_limited user_id=%s", request.user.id)
+            messages.error(request, "You're creating posts too quickly. Please try again later.")
+            return redirect("post_create")
+
         form = PostForm(request.POST, request.FILES)
 
         if form.is_valid():
@@ -124,11 +157,8 @@ def post_create(request):
             cover_image = request.FILES.get("image")
             extra_images = request.FILES.getlist("extra_images")
 
-            total_images = len(extra_images)
-            if cover_image:
-             len(extra_images) + (1 if cover_image else 0)
-
-            image_limit = plan.max_images_per_post
+            image_limit = plan.max_images_per_post if plan else None
+            total_images = len(extra_images) + (1 if cover_image else 0)
 
             if image_limit is not None and total_images > image_limit:
                 messages.error(
@@ -138,16 +168,37 @@ def post_create(request):
                 )
                 return redirect("post_create")
 
+            validated_images = []
+            for uploaded_image in extra_images:
+                try:
+                    validated_images.append(
+                        validate_uploaded_image(uploaded_image)
+                    )
+                except ValidationError:
+                    security_logger.warning("post_image_rejected user_id=%s", request.user.id)
+                    messages.error(
+                        request,
+                        "One of the uploaded images is invalid or too large "
+                        "(maximum 5 MB per image).",
+                    )
+                    return redirect("post_create")
+
             post = form.save(commit=False)
             post.author = request.user
             post.save()
 
-            for uploaded_image in extra_images:
+            for uploaded_image in validated_images:
                 PostImage.objects.create(
                     post=post,
                     image=uploaded_image,
                 )
 
+            security_logger.info(
+                "post_created user_id=%s post_id=%s images=%s",
+                request.user.id,
+                post.id,
+                len(validated_images) + (1 if cover_image else 0),
+            )
             messages.success(
                 request,
                 "Blog post published successfully."
@@ -167,11 +218,31 @@ def post_create(request):
     )
 
 def post_detail(request, post_id):
+    comments_qs = Comment.objects.select_related("author").order_by("created_at")
     post = get_object_or_404(
-        Post.objects.select_related("author"),
-        pk=post_id
+        Post.objects.select_related("author")
+        .prefetch_related(
+            "extra_images",
+            Prefetch("comments", queryset=comments_qs),
+        )
+        .annotate(
+            likes_count=Count("likes", distinct=True),
+            comments_count=Count("comments", distinct=True),
+        ),
+        pk=post_id,
     )
-    return render(request, "blog/post_detail.html", {"post": post})
+    user_has_liked = (
+        request.user.is_authenticated
+        and Like.objects.filter(post=post, user=request.user).exists()
+    )
+    return render(
+        request,
+        "blog/post_detail.html",
+        {
+            "post": post,
+            "user_has_liked": user_has_liked,
+        },
+    )
 
 @login_required
 def post_edit(request, post_id):
@@ -215,10 +286,16 @@ def post_delete(request, post_id):
         "post": post
     })
 @login_required
+@ratelimit(key="user", rate="30/h", method="POST", block=False)
 def add_comment(request, post_id):
     post = get_object_or_404(Post, pk=post_id)
 
     if request.method == "POST":
+        if getattr(request, "limited", False):
+            security_logger.warning("comment_rate_limited user_id=%s post_id=%s", request.user.id, post.id)
+            messages.error(request, "You're commenting too quickly. Please try again later.")
+            return redirect("post_detail", post_id=post.id)
+
         form = CommentForm(request.POST)
 
         if form.is_valid():
@@ -239,25 +316,24 @@ def add_comment(request, post_id):
             comment.author = request.user
             comment.save()
             if post.author != request.user:
-             Notification.objects.create(
-            recipient=post.author,
-            actor=request.user,
-            post=post,
-            notification_type="comment",
-            message=(
-            f"{request.user.username} commented on "
-            f"your post '{post.title}'."
-        )
-    )
-# Send notification asynchronously after saving the comment
+                Notification.objects.create(
+                    recipient=post.author,
+                    actor=request.user,
+                    post=post,
+                    notification_type="comment",
+                    message=(
+                        f"{request.user.username} commented on "
+                        f"your post '{post.title}'."
+                    ),
+                )
+            # Send notification asynchronously after saving the comment
             transaction.on_commit(
-            lambda comment_id=comment.id:
-        send_comment_notification.delay(comment_id)
-)
+                lambda comment_id=comment.id: send_comment_notification.delay(comment_id)
+            )
 
-        messages.success(
-        request, "Comment added successfully.") 
-    else:
+            messages.success(
+                request, "Comment added successfully.")
+        else:
             messages.error(
                 request, "Please enter a valid comment."
             )
@@ -266,8 +342,14 @@ def add_comment(request, post_id):
 
 
 @login_required
+@ratelimit(key="user", rate="60/h", method="POST", block=False)
 def toggle_like(request, post_id):
     if request.method != "POST":
+        return redirect("post_detail", post_id=post_id)
+
+    if getattr(request, "limited", False):
+        security_logger.warning("like_rate_limited user_id=%s post_id=%s", request.user.id, post_id)
+        messages.error(request, "You're liking posts too quickly. Please try again later.")
         return redirect("post_detail", post_id=post_id)
 
     post = get_object_or_404(Post, pk=post_id)
@@ -294,22 +376,21 @@ def toggle_like(request, post_id):
             messages.error(request, LIMIT_MESSAGE)
             return redirect("post_detail", post_id=post.id)
 
-        new_like=Like.objects.create(post=post, user=request.user)
+        new_like = Like.objects.create(post=post, user=request.user)
         if post.author != request.user:
-         Notification.objects.create(
-        recipient=post.author,
-        actor=request.user,
-        post=post,
-        notification_type="like",
-        message=(
-            f"{request.user.username} liked "
-            f"your post '{post.title}'."
-        )
-    )
+            Notification.objects.create(
+                recipient=post.author,
+                actor=request.user,
+                post=post,
+                notification_type="like",
+                message=(
+                    f"{request.user.username} liked "
+                    f"your post '{post.title}'."
+                ),
+            )
         transaction.on_commit(
-        lambda like_id=new_like.id:
-        send_like_notification.delay(like_id)
-)
+            lambda like_id=new_like.id: send_like_notification.delay(like_id)
+        )
         messages.success(
             request, "Post liked successfully."
         )
@@ -477,7 +558,14 @@ def mark_all_notifications_read(request):
 
 @login_required
 @require_POST
+@ratelimit(key="user", rate="20/h", method="POST", block=False)
 def ai_support(request):
+    if getattr(request, "limited", False):
+        security_logger.warning("ai_support_rate_limited user_id=%s", request.user.id)
+        return JsonResponse(
+            {"error": "Too many AI requests. Please try again later."},
+            status=429,
+        )
 
     try:
         data = json.loads(request.body)
@@ -516,13 +604,14 @@ def ai_support(request):
         )
 
     history = list(
-    ChatLog.objects.filter(user=request.user)
-    .order_by("-created_at")[:6]
-)
+        ChatLog.objects.filter(user=request.user)
+        .order_by("-created_at")[:6]
+    )
 
     history.reverse()
 
-    ai_response = get_ai_response(message, history=history)     
+    security_logger.info("ai_support_request user_id=%s", request.user.id)
+    ai_response = get_ai_response(message, history=history)
 
     ChatLog.objects.create(
         user=request.user,
@@ -561,7 +650,13 @@ def ai_support_history(request):
 logger = logging.getLogger(__name__)
 
 
+@ratelimit(key="ip", rate="10/m", method="GET", block=False)
 def social_login(request, provider):
+    if getattr(request, "limited", False):
+        security_logger.warning("social_login_rate_limited ip=%s provider=%s", request.META.get("REMOTE_ADDR"), provider)
+        messages.error(request, "Too many login attempts. Please try again later.")
+        return redirect("login")
+
     connections = {
         "google": "google-oauth2",
         "facebook": "facebook",
@@ -570,6 +665,7 @@ def social_login(request, provider):
     connection = connections.get(provider)
 
     if not connection:
+        security_logger.warning("social_login_invalid_provider provider=%s", provider)
         messages.error(request, "Invalid social login provider.")
         return redirect("login")
 
@@ -590,7 +686,13 @@ def social_login(request, provider):
     )
 
 
+@ratelimit(key="ip", rate="20/m", method="GET", block=False)
 def auth0_callback(request):
+    if getattr(request, "limited", False):
+        security_logger.warning("social_callback_rate_limited ip=%s", request.META.get("REMOTE_ADDR"))
+        messages.error(request, "Too many login attempts. Please try again later.")
+        return redirect("login")
+
     try:
         auth0 = oauth.create_client("auth0")
 
@@ -611,6 +713,19 @@ def auth0_callback(request):
 
         if provider not in ["google-oauth2", "facebook"]:
             raise ValueError("Unsupported identity provider.")
+
+        email_verified = userinfo.get("email_verified")
+        if email_verified is not True:
+            security_logger.warning(
+                "social_login_unverified_email provider=%s ip=%s",
+                provider,
+                request.META.get("REMOTE_ADDR"),
+            )
+            messages.error(
+                request,
+                "Your social account email must be verified before signing in.",
+            )
+            return redirect("login")
 
         # Check whether this social identity already exists.
         social_account = (
@@ -661,19 +776,30 @@ def auth0_callback(request):
             backend="django.contrib.auth.backends.ModelBackend",
         )
 
+        security_logger.info("social_login_success user_id=%s provider=%s", user.id, provider)
         messages.success(request, "Successfully logged in.")
 
         return redirect("post_list")
 
     except IntegrityError:
         logger.exception("Social account creation conflict.")
+        security_logger.warning("social_login_conflict ip=%s", request.META.get("REMOTE_ADDR"))
         messages.error(
             request,
             "Unable to complete social login. Please try again."
         )
 
+    except (ValueError, KeyError, TypeError) as exc:
+        logger.warning("Auth0 authentication rejected: %s", exc)
+        security_logger.warning("social_login_rejected ip=%s", request.META.get("REMOTE_ADDR"))
+        messages.error(
+            request,
+            "Social login failed. Please try again."
+        )
+
     except Exception:
         logger.exception("Auth0 authentication failed.")
+        security_logger.error("social_login_error ip=%s", request.META.get("REMOTE_ADDR"))
         messages.error(
             request,
             "Social login failed. Please try again."

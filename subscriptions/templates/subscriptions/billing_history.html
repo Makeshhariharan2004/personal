@@ -1,38 +1,72 @@
-
 {% extends "blog/base.html" %}
+{% block title %}Billing History · BlogStudio{% endblock %}
 
 {% block content %}
-<div class="container">
-    <h1>Billing History</h1>
-
-    {% for record in records %}
-        <div class="billing-card">
-            <h3>{{ record.plan.get_name_display }} Plan</h3>
-
-            <p>Amount: ₹{{ record.plan.price }}</p>
-            <p>Transaction reference: {{ record.transaction_id }}</p>
-            <p>Started: {{ record.start_date|date:"d M Y, H:i" }}</p>
-            <p>Expires: {{ record.end_date|date:"d M Y, H:i" }}</p>
-            <p>Status: {{ record.status|title }}</p>
-
-            {% if record.invoice_pdf %}
-                <a href="{% url 'download_invoice' record.id %}">
-                    Download PDF invoice
-                </a>
-            {% else %}
-                <p>Invoice not available.</p>
-            {% endif %}
-        </div>
-    {% empty %}
-        <p>You don't have any billing records yet.</p>
-    {% endfor %}
-
-    <p><a href="{% url 'subscription_plans' %}">Back to plans</a></p>
+<div class="page-header">
+    <div>
+        <h1>Billing history</h1>
+        <p class="page-subtitle">Your subscription timeline and downloadable PDF invoices.</p>
+    </div>
+    <a class="btn btn-secondary btn-sm" href="{% url 'subscription_plans' %}">Browse plans</a>
 </div>
 
-<style>
-.container { max-width: 850px; margin: 30px auto; padding: 20px; }
-.billing-card { border: 1px solid #ddd; border-radius: 10px;
-                padding: 18px; margin: 15px 0; }
-</style>
+{% if records %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Plan</th>
+                    <th>Amount</th>
+                    <th>Reference</th>
+                    <th>Started</th>
+                    <th>Expires</th>
+                    <th>Status</th>
+                    <th>Invoice</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for record in records %}
+                    <tr>
+                        <td><strong>{{ record.plan.get_name_display }}</strong></td>
+                        <td>₹{{ record.plan.price }}</td>
+                        <td><span class="mono">{{ record.transaction_id }}</span></td>
+                        <td>{{ record.start_date|date:"d M Y, H:i" }}</td>
+                        <td>{{ record.end_date|date:"d M Y, H:i" }}</td>
+                        <td>
+                            <span class="status-badge status-{{ record.status }}">
+                                {{ record.status }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if record.invoice_pdf %}
+                                <a class="btn btn-secondary btn-sm" href="{% url 'download_invoice' record.id %}">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="7 10 12 15 17 10"></polyline>
+                                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                                    </svg>
+                                    <span>PDF</span>
+                                </a>
+                            {% else %}
+                                <span style="font-size:12.5px; color:var(--text-muted);">Unavailable</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                <line x1="2" y1="10" x2="22" y2="10"></line>
+            </svg>
+        </div>
+        <h3>No billing records yet</h3>
+        <p>Your subscription receipts and downloadable invoices will appear here.</p>
+        <a class="btn btn-primary" href="{% url 'subscription_plans' %}">View plans</a>
+    </div>
+{% endif %}
 {% endblock %}

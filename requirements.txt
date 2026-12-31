@@ -1,5 +1,6 @@
 amqp==5.4.1
 asgiref==3.13.0
+Authlib==1.9.12
 billiard==4.3.1
 celery==5.6.3
 charset-normalizer==3.5.2
@@ -8,6 +9,8 @@ click-didyoumean==0.3.1
 click-plugins==1.1.1.2
 click-repl==0.4.1
 Django==6.1.2
+django-ratelimit==4.1.0
+google-genai==3.12.0
 kombu==5.6.2
 packaging==26.3
 pillow==13.0.0

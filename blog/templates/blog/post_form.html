@@ -1,52 +1,119 @@
-
 {% extends "blog/base.html" %}
-{% block title %}Create Post{% endblock %}
+{% block title %}{% if is_edit %}Edit Post{% else %}Write a Post{% endif %} · BlogStudio{% endblock %}
+
 {% block content %}
-
-{% if plan %}
-    <p>Your plan: <strong>{{ plan.get_name_display }}</strong></p>
-    <p>
-        Images allowed per post:
-        <strong>
-            {% if plan.max_images_per_post == None %}
-                Unlimited
-            {% else %}
-                {{ plan.max_images_per_post }}
-            {% endif %}
-        </strong>
-    </p>
-{% endif %}
-
-<div class="card">
-    <h2>Create a blog post</h2>
-
-    <form method="post" enctype="multipart/form-data">
-        {% csrf_token %}
-        {{ form.as_p }}
-
-        {% if plan and plan.max_images_per_post != 1 %}
-            <label for="extra_images">Additional images</label>
-            <input
-                type="file"
-                name="extra_images"
-                id="extra_images"
-                accept="image/*"
-                multiple
-            >
-
-            <small>
-                {% if plan.max_images_per_post == None %}
-                    You can select multiple images for your post.
+<div class="container-narrow">
+    <div class="page-header">
+        <div>
+            <h1>{% if is_edit %}Edit your post{% else %}Write a new post{% endif %}</h1>
+            <p class="page-subtitle">
+                {% if is_edit %}
+                    Update your title, story, or cover image below.
                 {% else %}
-                    You can add up to
-                    {{ plan.max_images_per_post|add:"-1" }}
-                    additional images, including your cover image in the total limit.
+                    Share an idea, tutorial, or story with the community.
                 {% endif %}
-            </small>
+            </p>
+        </div>
+        {% if is_edit and post %}
+            <a class="btn btn-secondary btn-sm" href="{% url 'post_detail' post.id %}">Back to post</a>
         {% endif %}
+    </div>
 
-        <button type="submit">Publish Post</button>
-    </form>
+    {% if plan %}
+        <div class="info-banner">
+            <span>
+                Current plan: <strong>{{ plan.get_name_display }}</strong> ·
+                Images allowed per post:
+                <strong>{% if plan.max_images_per_post == None %}Unlimited{% else %}{{ plan.max_images_per_post }}{% endif %}</strong>
+            </span>
+            <a href="{% url 'subscription_plans' %}">Manage plan &rarr;</a>
+        </div>
+    {% endif %}
+
+    <div class="card">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-error" style="margin-bottom:18px;">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            {% for field in form %}
+                <div class="form-group">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.help_text %}
+                        <span class="form-help">{{ field.help_text }}</span>
+                    {% endif %}
+                    {% if field.errors %}
+                        <ul class="form-error">
+                            {% for error in field.errors %}
+                                <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+            {% endfor %}
+
+            <div id="cover-preview" class="image-preview-wrap" aria-live="polite"></div>
+
+            {% if not is_edit and plan and plan.max_images_per_post != 1 %}
+                <div class="form-group" style="margin-top:20px;">
+                    <label class="form-label" for="extra_images">Additional images</label>
+                    <input
+                        type="file"
+                        name="extra_images"
+                        id="extra_images"
+                        accept="image/*"
+                        multiple
+                    >
+                    <span class="form-help">
+                        {% if plan.max_images_per_post == None %}
+                            Select multiple images to build a gallery inside your post (max 5 MB each).
+                        {% else %}
+                            You can add up to {{ plan.max_images_per_post|add:"-1" }} additional image(s), counting your cover image toward the limit (max 5 MB each).
+                        {% endif %}
+                    </span>
+                    <div id="extra-preview" class="image-preview-wrap" aria-live="polite"></div>
+                </div>
+            {% endif %}
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    {% if is_edit %}Save changes{% else %}Publish post{% endif %}
+                </button>
+                <a class="btn btn-secondary btn-lg" href="{% if is_edit and post %}{% url 'post_detail' post.id %}{% else %}{% url 'post_list' %}{% endif %}">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
 </div>
+{% endblock %}
 
+{% block extra_scripts %}
+<script>
+    function attachImagePreview(inputSelector, previewId) {
+        const input = document.querySelector(inputSelector);
+        const container = document.getElementById(previewId);
+        if (!input || !container) return;
+
+        input.addEventListener("change", function () {
+            container.replaceChildren();
+            Array.from(input.files || []).forEach(function (file) {
+                if (!file.type.startsWith("image/")) return;
+                const img = document.createElement("img");
+                img.src = URL.createObjectURL(file);
+                img.alt = file.name;
+                img.onload = function () { URL.revokeObjectURL(img.src); };
+                container.appendChild(img);
+            });
+        });
+    }
+
+    attachImagePreview("#id_image", "cover-preview");
+    attachImagePreview("#extra_images", "extra-preview");
+</script>
 {% endblock %}

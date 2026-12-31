@@ -1,18 +1,31 @@
 {% extends "blog/base.html" %}
-
-{% block title %}Delete Post{% endblock %}
+{% block title %}Delete Post · BlogStudio{% endblock %}
 
 {% block content %}
-<div class="card">
-    <h2>Delete this post?</h2>
-    <p>Are you sure you want to delete "{{ post.title }}"?</p>
+<div class="container-auth">
+    <div class="auth-card" style="text-align:center;">
+        <div class="delete-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                <path d="M10 11v6"></path>
+                <path d="M14 11v6"></path>
+                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+            </svg>
+        </div>
 
-    <form method="post">
-        {% csrf_token %}
-        <button type="submit">Yes, Delete</button>
-        <a class="button" href="{% url 'post_detail' post.id %}">
-            Cancel
-        </a>
-    </form>
+        <h1 style="font-size:22px; margin-bottom:8px;">Delete this post?</h1>
+        <p class="page-subtitle" style="margin-bottom:24px;">
+            You're about to permanently delete <strong>"{{ post.title }}"</strong> along with its comments and likes. This action cannot be undone.
+        </p>
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-actions" style="justify-content:center; margin-top:0;">
+                <a class="btn btn-secondary" href="{% url 'post_detail' post.id %}">Cancel</a>
+                <button type="submit" class="btn btn-danger">Yes, delete post</button>
+            </div>
+        </form>
+    </div>
 </div>
 {% endblock %}

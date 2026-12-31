@@ -1,176 +1,103 @@
-```html
 {% extends "blog/base.html" %}
+{% block title %}Dashboard · BlogStudio{% endblock %}
 
-{% block title %}My Dashboard{% endblock %}
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
 
 {% block content %}
+<div class="page-header">
+    <div>
+        <h1>Welcome back, {{ request.user.username }}</h1>
+        <p class="page-subtitle">Here's a quick look at your publishing activity and engagement.</p>
+    </div>
 
-<!-- Load Chart.js before creating charts -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-<!-- LIVE CLOCK -->
-<div class="clock-card">
-    <p>YOUR DASHBOARD · INDIA STANDARD TIME</p>
-    <h2 id="live-clock">Loading...</h2>
-    <p id="live-date"></p>
+    <div class="clock-pill" aria-label="Current India Standard Time">
+        <span class="clock-dot" aria-hidden="true"></span>
+        <span>
+            <span id="live-clock">--:--:--</span> · <span id="live-date">IST</span>
+        </span>
+    </div>
 </div>
 
-<style>
-    .clock-card {
-        background: linear-gradient(135deg, #e0e7ff, #fce7f3);
-        padding: 20px 25px;
-        border-radius: 16px;
-        margin-bottom: 25px;
-        text-align: center;
-    }
-
-    .clock-card p {
-        margin: 5px 0;
-        color: #555;
-    }
-
-    #live-clock {
-        font-size: 32px;
-        font-weight: bold;
-        color: #3730a3;
-        margin: 10px 0;
-    }
-
-    .dashboard-header {
-        margin-bottom: 25px;
-    }
-
-    .dashboard-header p {
-        color: #64748b;
-    }
-
-    .stats-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 18px;
-        margin-bottom: 25px;
-    }
-
-    .stat-card {
-        background: white;
-        padding: 22px;
-        border-radius: 14px;
-        box-shadow: 0 5px 22px #0000000c;
-    }
-
-    .stat-card h3 {
-        color: #64748b;
-        font-size: 14px;
-        margin-top: 0;
-    }
-
-    .stat-card .number {
-        font-size: 30px;
-        font-weight: bold;
-        color: #4f46e5;
-        margin: 8px 0 0;
-    }
-
-    .chart-card {
-        background: white;
-        padding: 25px;
-        border-radius: 14px;
-        margin-bottom: 22px;
-        box-shadow: 0 5px 22px #0000000c;
-    }
-
-    .chart-card p {
-        color: #64748b;
-    }
-
-    .chart-container {
-        position: relative;
-        height: 320px;
-    }
-
-    @media(max-width: 600px) {
-        .stats-grid {
-            grid-template-columns: 1fr;
-        }
-
-        .chart-card {
-            padding: 15px;
-        }
-    }
-</style>
-
-
-<!-- DASHBOARD HEADER -->
-<div class="dashboard-header">
-    <h1>Welcome, {{ request.user.username }}!</h1>
-    <p>Here's an overview of your blogging activity.</p>
-</div>
-
-
-<!-- STATISTICS CARDS -->
 <div class="stats-grid">
-
     <div class="stat-card">
-        <h3>Total Posts</h3>
-        <p class="number">{{ total_posts }}</p>
+        <div>
+            <div class="stat-card-label">Total Posts</div>
+            <p class="stat-card-value">{{ total_posts }}</p>
+        </div>
+        <span class="stat-icon indigo" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+            </svg>
+        </span>
     </div>
 
     <div class="stat-card">
-        <h3>Comments Made</h3>
-        <p class="number">{{ comments_made }}</p>
+        <div>
+            <div class="stat-card-label">Comments Made</div>
+            <p class="stat-card-value">{{ comments_made }}</p>
+        </div>
+        <span class="stat-icon emerald" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+        </span>
     </div>
 
     <div class="stat-card">
-        <h3>Likes Received</h3>
-        <p class="number">{{ total_likes_received }}</p>
+        <div>
+            <div class="stat-card-label">Likes Received</div>
+            <p class="stat-card-value">{{ total_likes_received }}</p>
+        </div>
+        <span class="stat-icon rose" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+        </span>
     </div>
 
     <div class="stat-card">
-        <h3>Comments Received</h3>
-        <p class="number">{{ total_comments_received }}</p>
+        <div>
+            <div class="stat-card-label">Comments Received</div>
+            <p class="stat-card-value">{{ total_comments_received }}</p>
+        </div>
+        <span class="stat-icon amber" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+            </svg>
+        </span>
     </div>
-
 </div>
 
+<div class="charts-grid">
+    <div class="chart-card">
+        <h2>Engagement by Post</h2>
+        <p>Likes and comments received across your posts.</p>
+        <div class="chart-container">
+            <canvas id="engagementChart"></canvas>
+        </div>
+    </div>
 
-<!-- BAR CHART -->
-<div class="chart-card">
-    <h2>Engagement by Post</h2>
-    <p>Compare likes and comments received on your posts.</p>
-
-    <div class="chart-container">
-        <canvas id="engagementChart"></canvas>
+    <div class="chart-card">
+        <h2>Publishing Activity</h2>
+        <p>Posts created over the last 30 days.</p>
+        <div class="chart-container">
+            <canvas id="activityChart"></canvas>
+        </div>
     </div>
 </div>
 
-
-<!-- LINE CHART -->
-<div class="chart-card">
-    <h2>Post Activity Over Time</h2>
-    <p>Track how frequently you publish blog posts over the last 30 days.</p>
-
-    <div class="chart-container">
-        <canvas id="activityChart"></canvas>
-    </div>
-</div>
-
-
-<!-- PASS DJANGO DATA TO JAVASCRIPT -->
 {{ post_activity|json_script:"post-activity-data" }}
 {{ post_stats|json_script:"post-stats-data" }}
+{% endblock %}
 
-
-<!-- JAVASCRIPT -->
+{% block extra_scripts %}
 <script>
-
-    // =====================================
-    // 1. LIVE DATE AND TIME (IST)
-    // =====================================
-
+    // Live IST clock
     function updateClock() {
-
         const now = new Date();
-
         const time = now.toLocaleTimeString("en-IN", {
             timeZone: "Asia/Kolkata",
             hour: "2-digit",
@@ -178,124 +105,87 @@
             second: "2-digit",
             hour12: true
         });
-
         const date = now.toLocaleDateString("en-IN", {
             timeZone: "Asia/Kolkata",
-            weekday: "long",
             day: "numeric",
-            month: "long",
+            month: "short",
             year: "numeric"
         });
-
         document.getElementById("live-clock").textContent = time;
-        document.getElementById("live-date").textContent = date;
+        document.getElementById("live-date").textContent = date + " IST";
     }
-
     updateClock();
     setInterval(updateClock, 1000);
 
-
-    // =====================================
-    // 2. POST ACTIVITY LINE CHART
-    // =====================================
-
-    const activityData = JSON.parse(
-        document.getElementById("post-activity-data").textContent
-    );
-
-    const activityLabels = activityData.map(item => item.date);
-    const activityCounts = activityData.map(item => item.count);
-
-    const activityElement = document.getElementById("activityChart");
-
-    new Chart(activityElement, {
-
+    // Post activity line chart
+    const activityData = JSON.parse(document.getElementById("post-activity-data").textContent);
+    new Chart(document.getElementById("activityChart"), {
         type: "line",
-
         data: {
-            labels: activityLabels,
-
+            labels: activityData.map(item => item.date),
             datasets: [{
                 label: "Posts Created",
-                data: activityCounts,
+                data: activityData.map(item => item.count),
                 borderColor: "#4f46e5",
-                backgroundColor: "rgba(79, 70, 229, 0.15)",
+                backgroundColor: "rgba(79, 70, 229, 0.12)",
                 fill: true,
-                tension: 0.3,
-                pointRadius: 4,
+                tension: 0.35,
+                pointRadius: 3,
+                pointHoverRadius: 5,
                 pointBackgroundColor: "#4f46e5"
             }]
         },
-
         options: {
             responsive: true,
             maintainAspectRatio: false,
-
+            plugins: { legend: { display: false } },
             scales: {
+                x: { grid: { display: false } },
                 y: {
                     beginAtZero: true,
-                    ticks: {
-                        precision: 0
-                    }
+                    ticks: { precision: 0 },
+                    grid: { color: "#f1f5f9" }
                 }
             }
         }
-
     });
 
-
-    // =====================================
-    // 3. ENGAGEMENT BAR CHART
-    // =====================================
-
-    const postStats = JSON.parse(
-        document.getElementById("post-stats-data").textContent
-    );
-
-    const postLabels = postStats.map(post => post.title);
-    const likesData = postStats.map(post => post.likes_count);
-    const commentsData = postStats.map(post => post.comments_count);
-
-    const chartElement = document.getElementById("engagementChart");
-
-    new Chart(chartElement, {
-
+    // Engagement bar chart
+    const postStats = JSON.parse(document.getElementById("post-stats-data").textContent);
+    new Chart(document.getElementById("engagementChart"), {
         type: "bar",
-
         data: {
-            labels: postLabels,
-
+            labels: postStats.map(post =>
+                post.title.length > 22 ? post.title.slice(0, 22) + "…" : post.title
+            ),
             datasets: [
                 {
                     label: "Likes",
-                    data: likesData,
-                    backgroundColor: "#818cf8"
+                    data: postStats.map(post => post.likes_count),
+                    backgroundColor: "#6366f1",
+                    borderRadius: 6
                 },
                 {
                     label: "Comments",
-                    data: commentsData,
-                    backgroundColor: "#34d399"
+                    data: postStats.map(post => post.comments_count),
+                    backgroundColor: "#10b981",
+                    borderRadius: 6
                 }
             ]
         },
-
         options: {
             responsive: true,
             maintainAspectRatio: false,
-
+            plugins: { legend: { position: "bottom" } },
             scales: {
+                x: { grid: { display: false } },
                 y: {
                     beginAtZero: true,
-                    ticks: {
-                        precision: 0
-                    }
+                    ticks: { precision: 0 },
+                    grid: { color: "#f1f5f9" }
                 }
             }
         }
-
     });
-
 </script>
-
 {% endblock %}
-```

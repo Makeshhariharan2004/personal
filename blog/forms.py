@@ -1,8 +1,20 @@
 from django import forms
-from django.contrib.auth.models import User
 from django.contrib.auth.forms import UserCreationForm
-from .models import Post
-from .models import Comment
+from django.contrib.auth.models import User
+from django.core.exceptions import ValidationError
+
+from .models import Comment, Post
+
+MAX_IMAGE_UPLOAD_SIZE = 5 * 1024 * 1024
+
+
+def validate_uploaded_image(uploaded_image):
+    if uploaded_image.size > MAX_IMAGE_UPLOAD_SIZE:
+        raise ValidationError("Each image must be 5 MB or smaller.")
+
+    forms.ImageField().clean(uploaded_image)
+    uploaded_image.seek(0)
+    return uploaded_image
 
 
 class RegisterForm(UserCreationForm):

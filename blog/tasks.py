@@ -1,11 +1,15 @@
+import smtplib
+import socket
+
 from celery import shared_task
 from django.core.mail import send_mail
+from django.db import DatabaseError
 from django.utils import timezone
 from django.utils.html import format_html
 
 
 @shared_task(
-    autoretry_for=(Exception,),
+    autoretry_for=(smtplib.SMTPException, socket.timeout, ConnectionError, TimeoutError, OSError),
     retry_backoff=True,
     retry_kwargs={"max_retries": 3},
 )
@@ -13,9 +17,14 @@ def send_comment_notification(comment_id):
 
     from .models import Comment
 
-    comment = Comment.objects.select_related(
-        "post__author", "author"
-    ).get(id=comment_id)
+    try:
+        comment = Comment.objects.select_related(
+            "post__author", "author"
+        ).get(id=comment_id)
+    except Comment.DoesNotExist:
+        return "Comment not found"
+    except DatabaseError:
+        raise
 
     owner = comment.post.author
     actor = comment.author
@@ -76,7 +85,7 @@ def send_comment_notification(comment_id):
 
 
 @shared_task(
-    autoretry_for=(Exception,),
+    autoretry_for=(smtplib.SMTPException, socket.timeout, ConnectionError, TimeoutError, OSError),
     retry_backoff=True,
     retry_kwargs={"max_retries": 3},
 )
@@ -84,9 +93,14 @@ def send_like_notification(like_id):
 
     from .models import Like
 
-    like = Like.objects.select_related(
-        "post__author", "user"
-    ).get(id=like_id)
+    try:
+        like = Like.objects.select_related(
+            "post__author", "user"
+        ).get(id=like_id)
+    except Like.DoesNotExist:
+        return "Like not found"
+    except DatabaseError:
+        raise
 
     owner = like.post.author
     actor = like.user

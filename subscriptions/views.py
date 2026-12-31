@@ -1,16 +1,23 @@
 
 from datetime import timedelta
+import logging
 import uuid
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError, transaction
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django_ratelimit.decorators import ratelimit
+
 from blog.models import Notification
-from .models import SubscriptionPlan, BillingHistory
+
 from .invoice_utils import generate_invoice
+from .models import BillingHistory, SubscriptionPlan
 from .utils import get_current_subscription
+
+security_logger = logging.getLogger("security")
 
 
 @login_required
@@ -29,8 +36,18 @@ def plan_list(request):
 
 
 @login_required
+@ratelimit(key="user", rate="10/h", method="POST", block=False)
 def upgrade_plan(request, plan_id):
     if request.method != "POST":
+        return redirect("subscription_plans")
+
+    if getattr(request, "limited", False):
+        security_logger.warning(
+            "subscription_upgrade_rate_limited user_id=%s plan_id=%s",
+            request.user.id,
+            plan_id,
+        )
+        messages.error(request, "Too many plan changes. Please try again later.")
         return redirect("subscription_plans")
 
     plan = get_object_or_404(SubscriptionPlan, pk=plan_id)
@@ -39,8 +56,6 @@ def upgrade_plan(request, plan_id):
     start_date = timezone.now()
 
     try:
-        from django.db import transaction
-
         with transaction.atomic():
             # End any previous active subscription before activating another.
             BillingHistory.objects.filter(
@@ -57,22 +72,33 @@ def upgrade_plan(request, plan_id):
                 status="active",
             )
             Notification.objects.create(
-              recipient=request.user,
-              notification_type="subscription",
-              message=(
-              f"Your {plan.get_name_display()} subscription "
-              f"has been activated successfully."
-    )
-)
+                recipient=request.user,
+                notification_type="subscription",
+                message=(
+                    f"Your {plan.get_name_display()} subscription "
+                    f"has been activated successfully."
+                ),
+            )
             generate_invoice(billing)
 
-    except Exception:
+    except (IntegrityError, OSError, ValueError, RuntimeError):
+        security_logger.exception(
+            "subscription_upgrade_failed user_id=%s plan_id=%s",
+            request.user.id,
+            plan_id,
+        )
         messages.error(
             request,
             "We couldn't activate this plan. Please try again.",
         )
         return redirect("subscription_plans")
 
+    security_logger.info(
+        "subscription_upgraded user_id=%s plan_id=%s billing_id=%s",
+        request.user.id,
+        plan.id,
+        billing.id,
+    )
     messages.success(
         request,
         f"{plan.get_name_display()} plan activated in demo mode. "

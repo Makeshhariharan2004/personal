@@ -1,983 +1,456 @@
-
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}BlogStudio{% endblock %}</title>
 
-    <title>{% block title %}Django Blog{% endblock %}</title>
-
-    <style>
-
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: linear-gradient(135deg, #eef2ff, #fdf2f8);
-            color: #243047;
-        }
-
-        nav {
-            background: white;
-            padding: 16px 7%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            box-shadow: 0 2px 12px #0000000c;
-        }
-
-        nav a {
-            color: #4f46e5;
-            text-decoration: none;
-            margin-left: 16px;
-            font-weight: bold;
-        }
-
-        main {
-            max-width: 900px;
-            margin: 35px auto;
-            padding: 0 18px;
-        }
-
-        .card {
-            background: white;
-            padding: 25px;
-            border-radius: 14px;
-            margin-bottom: 20px;
-            box-shadow: 0 5px 22px #0000000c;
-        }
-
-        input,
-        textarea {
-            width: 100%;
-            padding: 11px;
-            margin: 7px 0 15px;
-            border: 1px solid #d6dbea;
-            border-radius: 7px;
-        }
-
-        button,
-        .button {
-            background: #4f46e5;
-            color: white;
-            border: 0;
-            padding: 11px 16px;
-            border-radius: 7px;
-            cursor: pointer;
-            text-decoration: none;
-            display: inline-block;
-        }
-
-        button:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-
-        img.cover {
-            width: 100%;
-            max-height: 360px;
-            object-fit: cover;
-            border-radius: 10px;
-        }
-
-        .message {
-            background: #dcfce7;
-            padding: 12px;
-            border-radius: 7px;
-            margin-bottom: 15px;
-        }
-
-        .errorlist {
-            color: #b91c1c;
-        }
-
-        /* NAVBAR */
-
-        .navbar-right {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-
-        /* NOTIFICATION CENTER */
-
-        .notification-wrapper {
-            position: relative;
-            display: inline-block;
-            margin-left: 15px;
-        }
-
-        .notification-bell {
-            cursor: pointer;
-            font-size: 24px;
-            position: relative;
-        }
-
-        .notification-count {
-            position: absolute;
-            top: -8px;
-            right: -10px;
-            background: red;
-            color: white;
-            min-width: 18px;
-            text-align: center;
-            border-radius: 50%;
-            font-size: 11px;
-            padding: 3px;
-        }
-
-        .notification-dropdown {
-            display: none;
-            position: absolute;
-            top: 35px;
-            right: 0;
-            width: 350px;
-            background: white;
-            border-radius: 10px;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
-            max-height: 400px;
-            overflow-y: auto;
-            z-index: 1000;
-        }
-
-        .notification-item {
-            padding: 12px;
-            border-bottom: 1px solid #eee;
-            cursor: pointer;
-        }
-
-        .notification-item.unread {
-            background: #eef2ff;
-            font-weight: bold;
-        }
-
-        .notification-item.read {
-            background: white;
-        }
-
-        .notification-time {
-            display: block;
-            margin-top: 5px;
-            color: gray;
-            font-size: 12px;
-        }
-
-        .mark-all-btn {
-            width: 100%;
-            border-radius: 0;
-        }
-
-        /* AI SUPPORT CHAT */
-
-        .chat-toggle {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            width: 60px;
-            height: 60px;
-            background: #4f46e5;
-            color: white;
-            border-radius: 50%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-size: 28px;
-            cursor: pointer;
-            z-index: 2000;
-            box-shadow: 0 4px 12px #00000025;
-        }
-
-        .chat-widget {
-            position: fixed;
-            bottom: 90px;
-            right: 20px;
-            width: 350px;
-            height: 450px;
-            max-height: calc(100vh - 120px);
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
-            display: none;
-            flex-direction: column;
-            z-index: 2000;
-            overflow: hidden;
-        }
-
-        .chat-header {
-            background: #4f46e5;
-            color: white;
-            padding: 14px;
-            font-weight: bold;
-        }
-
-        .chat-messages {
-            flex: 1;
-            overflow-y: auto;
-            padding: 12px;
-            overflow-wrap: anywhere;
-        }
-
-        .chat-user {
-            margin-bottom: 12px;
-            color: #111827;
-            background: #eef2ff;
-            padding: 10px;
-            border-radius: 8px;
-        }
-
-        .chat-ai {
-            margin-bottom: 12px;
-            color: #4f46e5;
-            background: #f5f3ff;
-            padding: 10px;
-            border-radius: 8px;
-        }
-
-        .chat-footer {
-            display: flex;
-            gap: 8px;
-            padding: 10px;
-            border-top: 1px solid #ddd;
-        }
-
-        .chat-footer input {
-            flex: 1;
-            min-width: 0;
-            margin: 0;
-        }
-
-        .chat-footer button {
-            flex-shrink: 0;
-        }
-
-        /* MOBILE RESPONSIVENESS */
-
-        @media (max-width: 600px) {
-
-            nav {
-                padding: 14px;
-                align-items: flex-start;
-                gap: 12px;
-                flex-direction: column;
-            }
-
-            .navbar-right {
-                gap: 10px;
-            }
-
-            nav a {
-                margin-left: 0;
-            }
-
-            .notification-dropdown {
-                width: min(320px, calc(100vw - 30px));
-                right: -40px;
-            }
-
-            .chat-widget {
-                width: calc(100vw - 24px);
-                right: 12px;
-                bottom: 84px;
-                height: min(450px, calc(100vh - 110px));
-            }
-
-            .chat-toggle {
-                right: 16px;
-                bottom: 16px;
-            }
-
-        }
-
-    </style>
-
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap"
+        rel="stylesheet"
+    >
+    <link rel="stylesheet" href="{% static 'blog/css/app.css' %}">
+    {% block extra_head %}{% endblock %}
 </head>
 
 <body>
-
-    <!-- NAVBAR -->
-
-    <nav>
-
-        <strong>Django Blog</strong>
-
-        <div class="navbar-right">
-
-            <a href="{% url 'post_list' %}">
-                Home
+    {% with current_url=request.resolver_match.url_name %}
+    <header class="site-header">
+        <div class="nav-inner">
+            <a class="brand" href="{% url 'post_list' %}">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                </span>
+                <span>BlogStudio</span>
             </a>
 
-            {% if user.is_authenticated %}
+            <button
+                type="button"
+                id="nav-toggle"
+                class="nav-toggle"
+                aria-label="Toggle navigation"
+                aria-expanded="false"
+                aria-controls="nav-menu"
+            >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
 
-                <a href="{% url 'dashboard' %}">
-                    Dashboard
-                </a>
+            <nav id="nav-menu" class="nav-menu" aria-label="Main navigation">
+                <div class="nav-links">
+                    <a
+                        class="nav-link {% if current_url == 'post_list' or current_url == 'post_detail' %}active{% endif %}"
+                        href="{% url 'post_list' %}"
+                    >Explore</a>
 
-                <a href="{% url 'post_create' %}">
-                    Create Post
-                </a>
-
-                <a href="{% url 'subscription_plans' %}">
-                    Plans
-                </a>
-
-                <a href="{% url 'billing_history' %}">
-                    Billing History
-                </a>
-
-                {% if current_subscription %}
-
-                    <span>
-                        Plan:
-                        {{ current_subscription.plan.get_name_display }}
-                    </span>
-
-                {% else %}
-
-                    <span>
-                        Plan: Basic
-                    </span>
-
-                {% endif %}
-
-                <!-- NOTIFICATION BELL -->
-
-                <div class="notification-wrapper">
-
-                    <span
-                        id="notification-bell"
-                        class="notification-bell"
-                    >
-
-                        🔔
-
-                        <span
-                            id="notification-count"
-                            class="notification-count"
-                        >
-                            0
-                        </span>
-
-                    </span>
-
-                    <div
-                        id="notification-dropdown"
-                        class="notification-dropdown"
-                    >
-
-                        <button
-                            id="mark-all-read"
-                            class="mark-all-btn"
-                        >
-                            Mark All Read
-                        </button>
-
-                        <div id="notification-list"></div>
-
-                    </div>
-
+                    {% if user.is_authenticated %}
+                        <a
+                            class="nav-link {% if current_url == 'dashboard' %}active{% endif %}"
+                            href="{% url 'dashboard' %}"
+                        >Dashboard</a>
+                        <a
+                            class="nav-link {% if current_url == 'subscription_plans' %}active{% endif %}"
+                            href="{% url 'subscription_plans' %}"
+                        >Plans</a>
+                        <a
+                            class="nav-link {% if current_url == 'billing_history' %}active{% endif %}"
+                            href="{% url 'billing_history' %}"
+                        >Billing</a>
+                    {% endif %}
                 </div>
 
-                <!-- LOGOUT -->
+                <div class="nav-actions">
+                    {% if user.is_authenticated %}
+                        <span class="plan-pill">
+                            {% if current_subscription %}
+                                {{ current_subscription.plan.get_name_display }}
+                            {% else %}
+                                Basic
+                            {% endif %}
+                        </span>
 
-                <form
-                    action="{% url 'logout' %}"
-                    method="post"
-                    style="display:inline;"
-                >
+                        <a class="btn btn-primary btn-sm" href="{% url 'post_create' %}">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="12" y1="5" x2="12" y2="19"></line>
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                            </svg>
+                            <span>Write</span>
+                        </a>
 
-                    {% csrf_token %}
+                        <div class="notification-wrapper">
+                            <button
+                                type="button"
+                                id="notification-bell"
+                                class="icon-btn"
+                                aria-label="Notifications"
+                                aria-expanded="false"
+                                aria-controls="notification-dropdown"
+                            >
+                                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                                </svg>
+                                <span id="notification-count" class="notification-count is-empty">0</span>
+                            </button>
 
-                    <button type="submit">
-                        Logout
-                    </button>
+                            <div id="notification-dropdown" class="notification-dropdown" role="region" aria-label="Notification list">
+                                <div class="notification-header">
+                                    <strong>Notifications</strong>
+                                    <button type="button" id="mark-all-read" class="mark-all-btn">Mark all read</button>
+                                </div>
+                                <div id="notification-list" class="notification-list">
+                                    <div class="notification-empty">Loading notifications...</div>
+                                </div>
+                            </div>
+                        </div>
 
-                </form>
-
-            {% else %}
-
-                <a href="{% url 'login' %}">
-                    Login
-                </a>
-
-                <a href="{% url 'register' %}">
-                    Register
-                </a>
-
-            {% endif %}
-
+                        <form action="{% url 'logout' %}" method="post" class="nav-logout-form">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-secondary btn-sm">Logout</button>
+                        </form>
+                    {% else %}
+                        <a class="btn btn-ghost btn-sm" href="{% url 'login' %}">Log in</a>
+                        <a class="btn btn-primary btn-sm" href="{% url 'register' %}">Get started</a>
+                    {% endif %}
+                </div>
+            </nav>
         </div>
+    </header>
+    {% endwith %}
 
-    </nav>
-
-
-    <!-- PAGE CONTENT -->
-
-    <main>
-
-        {% for message in messages %}
-
-            <div class="message">
-                {{ message }}
+    <main class="main-container">
+        {% if messages %}
+            <div class="messages-stack" role="status" aria-live="polite">
+                {% for message in messages %}
+                    <div class="alert {% if 'error' in message.tags %}alert-error{% elif 'warning' in message.tags %}alert-warning{% elif 'info' in message.tags %}alert-info{% else %}alert-success{% endif %}">
+                        <span>{{ message }}</span>
+                        <button type="button" class="alert-dismiss" aria-label="Dismiss message">&times;</button>
+                    </div>
+                {% endfor %}
             </div>
+        {% endif %}
 
-        {% endfor %}
-
-        {% block content %}
-        {% endblock %}
-
+        {% block content %}{% endblock %}
     </main>
 
-
-    <!-- AI SUPPORT CHAT -->
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <span>&copy; {% now "Y" %} BlogStudio · Built with Django</span>
+            <span>Stories, creator analytics &amp; memberships</span>
+        </div>
+    </footer>
 
     {% if user.is_authenticated %}
-
-        <div
+        <button
+            type="button"
             id="chat-toggle"
             class="chat-toggle"
             title="AI Support Assistant"
+            aria-label="Open AI Support Assistant"
+            aria-expanded="false"
+            aria-controls="chat-widget"
         >
-            💬
-        </div>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+        </button>
 
-        <div
-            id="chat-widget"
-            class="chat-widget"
-        >
-
+        <section id="chat-widget" class="chat-widget" aria-label="AI Support Assistant">
             <div class="chat-header">
-                AI Support Assistant
+                <div class="chat-header-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"></path>
+                    </svg>
+                    <span>
+                        AI Support
+                        <span class="chat-header-sub">Ask about posts, plans or billing</span>
+                    </span>
+                </div>
+                <button type="button" id="chat-close" class="chat-close" aria-label="Close chat">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
             </div>
 
-            <div
-                id="chat-messages"
-                class="chat-messages"
-            >
-
-                <div class="chat-ai">
-                    <strong>AI:</strong>
-                    Hi! How can I help you today?
+            <div id="chat-messages" class="chat-messages">
+                <div class="chat-bubble chat-ai">
+                    <strong>AI</strong>
+                    <span>Hi! How can I help you today?</span>
                 </div>
-
             </div>
 
             <div class="chat-footer">
-
                 <input
                     type="text"
                     id="chat-input"
                     placeholder="Ask a question..."
                     maxlength="1000"
+                    autocomplete="off"
                 >
-
-                <button id="send-chat">
-                    Send
-                </button>
-
+                <button type="button" id="send-chat" class="btn btn-primary btn-sm">Send</button>
             </div>
-
-        </div>
-
+        </section>
     {% endif %}
 
+    <script>
+        // Mobile navigation toggle
+        const navToggle = document.getElementById("nav-toggle");
+        const navMenu = document.getElementById("nav-menu");
+        if (navToggle && navMenu) {
+            navToggle.addEventListener("click", function () {
+                const isOpen = navMenu.classList.toggle("open");
+                navToggle.setAttribute("aria-expanded", String(isOpen));
+            });
+        }
 
-    <!-- JAVASCRIPT -->
+        // Dismissible flash alerts
+        document.querySelectorAll(".alert-dismiss").forEach(function (button) {
+            button.addEventListener("click", function () {
+                const alert = button.closest(".alert");
+                if (alert) alert.remove();
+            });
+        });
+    </script>
 
     {% if user.is_authenticated %}
-
     <script>
-
-        // ==================================
-        // COMMON ELEMENTS AND CSRF
-        // ==================================
-
         function getCookie(name) {
-
             let cookieValue = null;
-
             if (document.cookie && document.cookie !== "") {
-
                 const cookies = document.cookie.split(";");
-
                 for (let cookie of cookies) {
-
                     cookie = cookie.trim();
-
                     if (cookie.startsWith(name + "=")) {
-
-                        cookieValue = decodeURIComponent(
-                            cookie.substring(name.length + 1)
-                        );
-
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
                         break;
                     }
                 }
             }
-
             return cookieValue;
         }
 
-
         const csrftoken = getCookie("csrftoken");
 
-
-        // ==================================
-        // AI CHAT ELEMENTS
-        // ==================================
-
-        const chatToggle =
-            document.getElementById("chat-toggle");
-
-        const chatWidget =
-            document.getElementById("chat-widget");
-
-        const chatInput =
-            document.getElementById("chat-input");
-
-        const sendChat =
-            document.getElementById("send-chat");
-
-        const chatMessages =
-            document.getElementById("chat-messages");
-
-
-        // ==================================
-        // SAFE CHAT MESSAGE DISPLAY
-        // ==================================
+        // AI Support Chat (lazy-loaded on first open)
+        const chatToggle = document.getElementById("chat-toggle");
+        const chatClose = document.getElementById("chat-close");
+        const chatWidget = document.getElementById("chat-widget");
+        const chatInput = document.getElementById("chat-input");
+        const sendChat = document.getElementById("send-chat");
+        const chatMessages = document.getElementById("chat-messages");
+        let chatHistoryLoaded = false;
 
         function appendMessage(sender, message) {
+            const bubble = document.createElement("div");
+            bubble.className = sender === "You" ? "chat-bubble chat-user" : "chat-bubble chat-ai";
 
-            const messageDiv =
-                document.createElement("div");
+            const strong = document.createElement("strong");
+            strong.textContent = sender;
 
-            messageDiv.className =
-                sender === "You" ? "chat-user" : "chat-ai";
+            const span = document.createElement("span");
+            span.textContent = message;
 
-            const strong =
-                document.createElement("strong");
-
-            strong.textContent = sender + ": ";
-
-            const messageText =
-                document.createElement("span");
-
-            messageText.textContent = message;
-
-            messageDiv.appendChild(strong);
-
-            messageDiv.appendChild(messageText);
-
-            chatMessages.appendChild(messageDiv);
-
-            chatMessages.scrollTop =
-                chatMessages.scrollHeight;
+            bubble.appendChild(strong);
+            bubble.appendChild(span);
+            chatMessages.appendChild(bubble);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
         }
-
-
-        // ==================================
-        // LOAD PREVIOUS CHAT HISTORY
-        // ==================================
 
         async function loadChatHistory() {
-
             try {
-
-                const response = await fetch(
-                    "/api/ai-support/history/",
-                    {
-                        method: "GET",
-                        headers: {
-                            "X-Requested-With": "XMLHttpRequest"
-                        }
-                    }
-                );
-
-                if (!response.ok) {
-
-                    throw new Error(
-                        "Unable to load chat history."
-                    );
-                }
-
+                const response = await fetch("/api/ai-support/history/", {
+                    method: "GET",
+                    headers: { "X-Requested-With": "XMLHttpRequest" }
+                });
+                if (!response.ok) throw new Error("Unable to load chat history.");
                 const data = await response.json();
-
-                if (!Array.isArray(data.history)) {
-
-                    throw new Error(
-                        "Invalid chat history response."
-                    );
-                }
+                if (!Array.isArray(data.history)) throw new Error("Invalid chat history response.");
 
                 chatMessages.replaceChildren();
-
                 if (data.history.length === 0) {
-
-                    appendMessage(
-                        "AI",
-                        "Hi! How can I help you today?"
-                    );
-
+                    appendMessage("AI", "Hi! How can I help you today?");
                 } else {
-
-                    data.history.forEach(chat => {
-
-                        appendMessage(
-                            "You",
-                            chat.question
-                        );
-
-                        appendMessage(
-                            "AI",
-                            chat.response
-                        );
-
+                    data.history.forEach(function (chat) {
+                        appendMessage("You", chat.question || "");
+                        appendMessage("AI", chat.response || "");
                     });
-
                 }
-
-                chatMessages.scrollTop =
-                    chatMessages.scrollHeight;
-
             } catch (error) {
-
-                console.error(
-                    "Chat history error:",
-                    error
-                );
-
+                console.error("Chat history error:", error);
                 chatMessages.replaceChildren();
-
-                appendMessage(
-                    "AI",
-                    "Unable to load previous conversations. Please try again."
-                );
-
+                appendMessage("AI", "Unable to load previous conversations. Please try again.");
             }
         }
 
-
-        // ==================================
-        // SEND CHAT MESSAGE
-        // ==================================
-
         async function sendChatMessage() {
-
             const message = chatInput.value.trim();
-
-            if (!message) {
-                return;
-            }
-
+            if (!message) return;
             if (message.length > 1000) {
-                appendMessage(
-                    "AI",
-                    "Your message cannot exceed 1000 characters."
-                );
+                appendMessage("AI", "Your message cannot exceed 1000 characters.");
                 return;
             }
 
             appendMessage("You", message);
-
             chatInput.value = "";
-
             sendChat.disabled = true;
 
             try {
-
-                const response = await fetch(
-                    "/api/ai-support/",
-                    {
-                        method: "POST",
-
-                        headers: {
-                            "Content-Type": "application/json",
-                            "X-CSRFToken": csrftoken
-                        },
-
-                        body: JSON.stringify({
-                            message: message
-                        })
-                    }
-                );
-
+                const response = await fetch("/api/ai-support/", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": csrftoken
+                    },
+                    body: JSON.stringify({ message: message })
+                });
                 const data = await response.json();
-
                 if (!response.ok) {
-
-                    throw new Error(
-                        data.error ||
-                        "Unable to process your request."
-                    );
+                    throw new Error(data.error || "Unable to process your request.");
                 }
-
-                appendMessage(
-                    "AI",
-                    data.response
-                );
-
+                appendMessage("AI", data.response);
             } catch (error) {
-
-                appendMessage(
-                    "AI",
-                    error.message ||
-                    "Something went wrong. Please try again."
-                );
-
+                appendMessage("AI", error.message || "Something went wrong. Please try again.");
             } finally {
-
                 sendChat.disabled = false;
-
                 chatInput.focus();
             }
         }
 
-
-        // ==================================
-        // CHAT EVENT LISTENERS
-        // ==================================
-
-        chatToggle.addEventListener(
-            "click",
-            function () {
-
-                chatWidget.style.display =
-                    chatWidget.style.display === "flex"
-                    ? "none"
-                    : "flex";
-
-                if (chatWidget.style.display === "flex") {
-                    chatInput.focus();
+        function setChatOpen(open) {
+            chatWidget.classList.toggle("open", open);
+            chatToggle.setAttribute("aria-expanded", String(open));
+            if (open) {
+                if (!chatHistoryLoaded) {
+                    chatHistoryLoaded = true;
+                    loadChatHistory();
                 }
-
-            }
-        );
-
-
-        sendChat.addEventListener(
-            "click",
-            sendChatMessage
-        );
-
-
-        chatInput.addEventListener(
-            "keydown",
-            function(event) {
-
-                if (event.key === "Enter") {
-
-                    event.preventDefault();
-
-                    sendChatMessage();
-                }
-
-            }
-        );
-
-
-        // Load history once when the page loads.
-        loadChatHistory();
-
-
-        // ==================================
-        // NOTIFICATION ELEMENTS
-        // ==================================
-
-        const bell =
-            document.getElementById("notification-bell");
-
-        const dropdown =
-            document.getElementById("notification-dropdown");
-
-        const countBadge =
-            document.getElementById("notification-count");
-
-        const notificationList =
-            document.getElementById("notification-list");
-
-        const markAllButton =
-            document.getElementById("mark-all-read");
-
-
-        // ==================================
-        // LOAD NOTIFICATIONS
-        // ==================================
-
-        async function loadNotifications() {
-
-            try {
-
-                const response = await fetch(
-                    "/notifications/"
-                );
-
-                if (!response.ok) {
-                    throw new Error("Unable to load notifications.");
-                }
-
-                const data = await response.json();
-
-                countBadge.textContent =
-                    data.unread_count;
-
-                notificationList.replaceChildren();
-
-                data.notifications.forEach(
-                    notification => {
-
-                        const item =
-                            document.createElement("div");
-
-                        item.className =
-                            notification.is_read
-                            ? "notification-item read"
-                            : "notification-item unread";
-
-                        const message =
-                            document.createElement("div");
-
-                        message.textContent =
-                            notification.message;
-
-                        const time =
-                            document.createElement("span");
-
-                        time.className = "notification-time";
-
-                        time.textContent =
-                            notification.created_at;
-
-                        item.appendChild(message);
-
-                        item.appendChild(time);
-
-                        item.addEventListener(
-                            "click",
-                            async function() {
-
-                                if (!notification.is_read) {
-
-                                    try {
-
-                                        const result = await fetch(
-                                            `/notifications/read/${notification.id}/`,
-                                            {
-                                                method: "POST",
-                                                headers: {
-                                                    "X-CSRFToken": csrftoken
-                                                }
-                                            }
-                                        );
-
-                                        if (!result.ok) {
-                                            throw new Error(
-                                                "Unable to mark notification as read."
-                                            );
-                                        }
-
-                                        loadNotifications();
-
-                                    } catch (error) {
-
-                                        console.error(error);
-
-                                    }
-                                }
-
-                            }
-                        );
-
-                        notificationList.appendChild(item);
-
-                    }
-                );
-
-            } catch (error) {
-
-                console.error(
-                    "Notification error:",
-                    error
-                );
-
+                chatInput.focus();
             }
         }
 
-
-        // ==================================
-        // NOTIFICATION DROPDOWN
-        // ==================================
-
-        bell.addEventListener(
-            "click",
-            function() {
-
-                dropdown.style.display =
-                    dropdown.style.display === "block"
-                    ? "none"
-                    : "block";
-
+        chatToggle.addEventListener("click", function () {
+            setChatOpen(!chatWidget.classList.contains("open"));
+        });
+        chatClose.addEventListener("click", function () {
+            setChatOpen(false);
+        });
+        sendChat.addEventListener("click", sendChatMessage);
+        chatInput.addEventListener("keydown", function (event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                sendChatMessage();
             }
-        );
+        });
 
+        // Notifications dropdown (visibility-aware polling)
+        const bell = document.getElementById("notification-bell");
+        const dropdown = document.getElementById("notification-dropdown");
+        const countBadge = document.getElementById("notification-count");
+        const notificationList = document.getElementById("notification-list");
+        const markAllButton = document.getElementById("mark-all-read");
 
-        // ==================================
-        // MARK ALL NOTIFICATIONS AS READ
-        // ==================================
+        async function loadNotifications() {
+            try {
+                const response = await fetch("/notifications/");
+                if (!response.ok) throw new Error("Unable to load notifications.");
+                const data = await response.json();
 
-        markAllButton.addEventListener(
-            "click",
-            async function() {
+                countBadge.textContent = data.unread_count;
+                countBadge.classList.toggle("is-empty", !data.unread_count || data.unread_count <= 0);
+                notificationList.replaceChildren();
 
-                try {
-
-                    const response = await fetch(
-                        "/notifications/read-all/",
-                        {
-                            method: "POST",
-                            headers: {
-                                "X-CSRFToken": csrftoken
-                            }
-                        }
-                    );
-
-                    if (!response.ok) {
-                        throw new Error(
-                            "Unable to mark notifications as read."
-                        );
-                    }
-
-                    loadNotifications();
-
-                } catch (error) {
-
-                    console.error(error);
-
+                if (!Array.isArray(data.notifications) || data.notifications.length === 0) {
+                    const empty = document.createElement("div");
+                    empty.className = "notification-empty";
+                    empty.textContent = "You're all caught up!";
+                    notificationList.appendChild(empty);
+                    return;
                 }
 
+                data.notifications.forEach(function (notification) {
+                    const item = document.createElement("div");
+                    item.className = notification.is_read
+                        ? "notification-item read"
+                        : "notification-item unread";
+
+                    const msg = document.createElement("div");
+                    msg.textContent = notification.message;
+
+                    const time = document.createElement("span");
+                    time.className = "notification-time";
+                    time.textContent = notification.created_at;
+
+                    item.appendChild(msg);
+                    item.appendChild(time);
+
+                    item.addEventListener("click", async function () {
+                        if (!notification.is_read) {
+                            try {
+                                const result = await fetch(`/notifications/read/${notification.id}/`, {
+                                    method: "POST",
+                                    headers: { "X-CSRFToken": csrftoken }
+                                });
+                                if (!result.ok) throw new Error("Unable to mark notification as read.");
+                                loadNotifications();
+                            } catch (error) {
+                                console.error(error);
+                            }
+                        }
+                    });
+
+                    notificationList.appendChild(item);
+                });
+            } catch (error) {
+                console.error("Notification error:", error);
             }
-        );
+        }
 
+        bell.addEventListener("click", function (event) {
+            event.stopPropagation();
+            const isOpen = dropdown.classList.toggle("open");
+            bell.setAttribute("aria-expanded", String(isOpen));
+            if (isOpen) loadNotifications();
+        });
 
-        // Initial notification load
+        document.addEventListener("click", function (event) {
+            if (!dropdown.contains(event.target) && !bell.contains(event.target)) {
+                dropdown.classList.remove("open");
+                bell.setAttribute("aria-expanded", "false");
+            }
+        });
+
+        markAllButton.addEventListener("click", async function () {
+            try {
+                const response = await fetch("/notifications/read-all/", {
+                    method: "POST",
+                    headers: { "X-CSRFToken": csrftoken }
+                });
+                if (!response.ok) throw new Error("Unable to mark notifications as read.");
+                loadNotifications();
+            } catch (error) {
+                console.error(error);
+            }
+        });
 
         loadNotifications();
-
-
-        // Refresh notification count every 10 seconds
-
-        setInterval(
-            loadNotifications,
-            10000
-        );
-
+        setInterval(function () {
+            if (!document.hidden) loadNotifications();
+        }, 15000);
     </script>
-
     {% endif %}
 
+    {% block extra_scripts %}{% endblock %}
 </body>
-
 </html>
